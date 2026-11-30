@@ -3,6 +3,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Camera, Map } from '@maplibre/maplibre-react-native';
 import { openDatabaseAsync } from 'expo-sqlite';
 import {
+  Alert,
   ActivityIndicator,
   Image,
   KeyboardAvoidingView,
@@ -82,7 +83,7 @@ async function requestApi(path, options = {}, user = null) {
   return result;
 }
 
-async function getSQLiteShowcaseTrails() {
+async function initializeSQLiteShowcaseDatabase() {
   if (!showcaseDatabase) {
     showcaseDatabase = await openDatabaseAsync('tcc-showcase.db');
   }
@@ -93,12 +94,28 @@ async function getSQLiteShowcaseTrails() {
       name TEXT NOT NULL,
       description TEXT
     );
-    INSERT OR IGNORE INTO showcase_trails (id, name, description)
-    VALUES
-      (1, 'Overpeck Creek Trail', 'A sample trail saved on this device.'),
-      (2, 'Forest Edge Walk', 'SQLite keeps this demo data available offline.');
+    CREATE TABLE IF NOT EXISTS showcase_metadata (
+      key TEXT PRIMARY KEY NOT NULL
+    );
   `);
 
+  const seedMarker = await showcaseDatabase.getFirstAsync(
+    'SELECT key FROM showcase_metadata WHERE key = ?',
+    'sample-trails-seeded',
+  );
+  if (!seedMarker) {
+    await showcaseDatabase.execAsync(`
+      INSERT OR IGNORE INTO showcase_trails (id, name, description)
+      VALUES
+        (1, 'Overpeck Creek Trail', 'A sample trail saved on this device.'),
+        (2, 'Forest Edge Walk', 'SQLite keeps this demo data available offline.');
+      INSERT INTO showcase_metadata (key) VALUES ('sample-trails-seeded');
+    `);
+  }
+}
+
+async function getSQLiteShowcaseTrails() {
+  await initializeSQLiteShowcaseDatabase();
   return showcaseDatabase.getAllAsync(
     'SELECT id, name, description FROM showcase_trails ORDER BY id',
   );
@@ -111,6 +128,18 @@ async function addSQLiteShowcaseTrail() {
     'Creekside Photo Walk',
     'Added from the SQLite write demo on this device.',
   );
+  return getSQLiteShowcaseTrails();
+}
+
+async function removeSQLiteShowcaseTrail(id) {
+  await initializeSQLiteShowcaseDatabase();
+  const result = await showcaseDatabase.runAsync(
+    'DELETE FROM showcase_trails WHERE id = ?',
+    id,
+  );
+  if (result.changes === 0) {
+    throw new Error('This trail is no longer in the local database.');
+  }
   return getSQLiteShowcaseTrails();
 }
 
@@ -152,7 +181,8 @@ export default function App() {
   const [sqliteTrails, setSQLiteTrails] = useState([]);
   const [sqliteError, setSQLiteError] = useState('');
   const [isWritingSQLiteDemo, setIsWritingSQLiteDemo] = useState(false);
-  const [sqliteWriteMessage, setSQLiteWriteMessage] = useState('');
+  const [removingSQLiteTrailId, setRemovingSQLiteTrailId] = useState(null);
+  const [sqliteStatusMessage, setSQLiteStatusMessage] = useState('');
 
   useEffect(() => {
     if (!firebaseAuthModule || !firebaseAuth) {
@@ -280,16 +310,46 @@ export default function App() {
   async function handleWriteSQLiteDemo() {
     setIsWritingSQLiteDemo(true);
     setSQLiteError('');
-    setSQLiteWriteMessage('');
+    setSQLiteStatusMessage('');
     try {
       const result = await addSQLiteShowcaseTrail();
       setSQLiteTrails(result);
-      setSQLiteWriteMessage('Saved to the on-device SQLite database.');
+      setSQLiteStatusMessage('Saved to the on-device SQLite database.');
     } catch (error) {
       setSQLiteError(error.message);
     } finally {
       setIsWritingSQLiteDemo(false);
     }
+  }
+
+  async function handleRemoveSQLiteTrail(trail) {
+    setRemovingSQLiteTrailId(trail.id);
+    setSQLiteError('');
+    setSQLiteStatusMessage('');
+    try {
+      const result = await removeSQLiteShowcaseTrail(trail.id);
+      setSQLiteTrails(result);
+      setSQLiteStatusMessage('Removed from the on-device SQLite database.');
+    } catch (error) {
+      setSQLiteError(error.message);
+    } finally {
+      setRemovingSQLiteTrailId(null);
+    }
+  }
+
+  function confirmRemoveSQLiteTrail(trail) {
+    Alert.alert(
+      'Remove local trail?',
+      `Remove "${trail.name}" from this device? This cannot be undone.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Remove',
+          style: 'destructive',
+          onPress: () => handleRemoveSQLiteTrail(trail),
+        },
+      ],
+    );
   }
 
   async function handleChoosePhoto() {
@@ -629,6 +689,29 @@ export default function App() {
                       {trail.description ? (
                         <Text style={styles.trailDescription}>{trail.description}</Text>
                       ) : null}
+                      <Pressable
+                        accessibilityLabel={`Remove ${trail.name}`}
+                        accessibilityRole="button"
+                        disabled={
+                          isWritingSQLiteDemo ||
+                          isLoadingSQLiteShowcase ||
+                          removingSQLiteTrailId !== null
+                        }
+                        onPress={() => confirmRemoveSQLiteTrail(trail)}
+                        style={[
+                          styles.removeButton,
+                          (isWritingSQLiteDemo ||
+                            isLoadingSQLiteShowcase ||
+                            removingSQLiteTrailId !== null) &&
+                            styles.disabledButton,
+                        ]}
+                      >
+                        {removingSQLiteTrailId === trail.id ? (
+                          <ActivityIndicator color="#A12A24" />
+                        ) : (
+                          <Text style={styles.removeButtonText}>Remove</Text>
+                        )}
+                      </Pressable>
                     </View>
                   ))
                 : null}
@@ -636,11 +719,17 @@ export default function App() {
                 <>
                   <Pressable
                     accessibilityRole="button"
-                    disabled={isWritingSQLiteDemo || isLoadingSQLiteShowcase}
+                    disabled={
+                      isWritingSQLiteDemo ||
+                      isLoadingSQLiteShowcase ||
+                      removingSQLiteTrailId !== null
+                    }
                     onPress={handleWriteSQLiteDemo}
                     style={[
                       styles.primaryButton,
-                      (isWritingSQLiteDemo || isLoadingSQLiteShowcase) &&
+                      (isWritingSQLiteDemo ||
+                        isLoadingSQLiteShowcase ||
+                        removingSQLiteTrailId !== null) &&
                         styles.disabledButton,
                     ]}
                   >
@@ -652,8 +741,8 @@ export default function App() {
                       </Text>
                     )}
                   </Pressable>
-                  {sqliteWriteMessage ? (
-                    <Text style={styles.successMessage}>{sqliteWriteMessage}</Text>
+                  {sqliteStatusMessage ? (
+                    <Text style={styles.successMessage}>{sqliteStatusMessage}</Text>
                   ) : null}
                 </>
               ) : null}
@@ -806,6 +895,22 @@ const styles = StyleSheet.create({
     color: '#286343',
     fontSize: 14,
     marginTop: 10,
+  },
+  removeButton: {
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    borderColor: '#A12A24',
+    borderRadius: 8,
+    borderWidth: 1,
+    justifyContent: 'center',
+    marginTop: 12,
+    minHeight: 40,
+    paddingHorizontal: 16,
+  },
+  removeButtonText: {
+    color: '#A12A24',
+    fontSize: 14,
+    fontWeight: '600',
   },
   primaryButton: {
     alignItems: 'center',
