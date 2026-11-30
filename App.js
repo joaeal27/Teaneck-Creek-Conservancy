@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import * as SQLite from 'expo-sqlite';
 import * as ImagePicker from 'expo-image-picker';
 import { Camera, Map } from '@maplibre/maplibre-react-native';
+import { openDatabaseAsync } from 'expo-sqlite';
 import {
   ActivityIndicator,
   Image,
@@ -84,7 +84,7 @@ async function requestApi(path, options = {}, user = null) {
 
 async function getSQLiteShowcaseTrails() {
   if (!showcaseDatabase) {
-    showcaseDatabase = await SQLite.openDatabaseAsync('tcc-showcase.db');
+    showcaseDatabase = await openDatabaseAsync('tcc-showcase.db');
   }
 
   await showcaseDatabase.execAsync(`
@@ -102,6 +102,16 @@ async function getSQLiteShowcaseTrails() {
   return showcaseDatabase.getAllAsync(
     'SELECT id, name, description FROM showcase_trails ORDER BY id',
   );
+}
+
+async function addSQLiteShowcaseTrail() {
+  await getSQLiteShowcaseTrails();
+  await showcaseDatabase.runAsync(
+    'INSERT INTO showcase_trails (name, description) VALUES (?, ?)',
+    'Creekside Photo Walk',
+    'Added from the SQLite write demo on this device.',
+  );
+  return getSQLiteShowcaseTrails();
 }
 
 function getAuthErrorMessage(code) {
@@ -141,6 +151,8 @@ export default function App() {
   const [isLoadingSQLiteShowcase, setIsLoadingSQLiteShowcase] = useState(false);
   const [sqliteTrails, setSQLiteTrails] = useState([]);
   const [sqliteError, setSQLiteError] = useState('');
+  const [isWritingSQLiteDemo, setIsWritingSQLiteDemo] = useState(false);
+  const [sqliteWriteMessage, setSQLiteWriteMessage] = useState('');
 
   useEffect(() => {
     if (!firebaseAuthModule || !firebaseAuth) {
@@ -262,6 +274,21 @@ export default function App() {
       setSQLiteError(error.message);
     } finally {
       setIsLoadingSQLiteShowcase(false);
+    }
+  }
+
+  async function handleWriteSQLiteDemo() {
+    setIsWritingSQLiteDemo(true);
+    setSQLiteError('');
+    setSQLiteWriteMessage('');
+    try {
+      const result = await addSQLiteShowcaseTrail();
+      setSQLiteTrails(result);
+      setSQLiteWriteMessage('Saved to the on-device SQLite database.');
+    } catch (error) {
+      setSQLiteError(error.message);
+    } finally {
+      setIsWritingSQLiteDemo(false);
     }
   }
 
@@ -437,8 +464,14 @@ export default function App() {
                 ? isCreatingAccount
                   ? 'Sign up to continue.'
                   : 'Sign in to continue to your account.'
-                : 'Firebase authentication is disabled for this simulator build. The map and read-only trail samples remain available.'}
+                : 'Firebase authentication is disabled for this simulator build. The map and local database demos remain available.'}
             </Text>
+            <Image
+              accessibilityLabel="A path through a sunlit forest"
+              source={require('./assets/teaneck-creek-forest.jpg')}
+              style={styles.featuredImage}
+            />
+            <Text style={styles.imageCaption}>Forest trail photo via Unsplash</Text>
             <Text style={styles.sectionTitle}>Explore Teaneck Creek</Text>
             <TrailMap />
 
@@ -599,6 +632,31 @@ export default function App() {
                     </View>
                   ))
                 : null}
+              {isSQLiteShowcaseVisible ? (
+                <>
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={isWritingSQLiteDemo || isLoadingSQLiteShowcase}
+                    onPress={handleWriteSQLiteDemo}
+                    style={[
+                      styles.primaryButton,
+                      (isWritingSQLiteDemo || isLoadingSQLiteShowcase) &&
+                        styles.disabledButton,
+                    ]}
+                  >
+                    {isWritingSQLiteDemo ? (
+                      <ActivityIndicator color="#FFFFFF" />
+                    ) : (
+                      <Text style={styles.primaryButtonText}>
+                        Write sample trail to SQLite
+                      </Text>
+                    )}
+                  </Pressable>
+                  {sqliteWriteMessage ? (
+                    <Text style={styles.successMessage}>{sqliteWriteMessage}</Text>
+                  ) : null}
+                </>
+              ) : null}
             </View>
           </View>
         </ScrollView>
@@ -647,6 +705,17 @@ const styles = StyleSheet.create({
     color: '#53665A',
     fontSize: 16,
     marginBottom: 30,
+  },
+  featuredImage: {
+    borderRadius: 12,
+    height: 190,
+    resizeMode: 'cover',
+    width: '100%',
+  },
+  imageCaption: {
+    color: '#53665A',
+    fontSize: 12,
+    marginTop: 6,
   },
   sectionTitle: {
     color: '#183B2A',
@@ -732,6 +801,11 @@ const styles = StyleSheet.create({
     color: '#A12A24',
     fontSize: 14,
     marginBottom: 16,
+  },
+  successMessage: {
+    color: '#286343',
+    fontSize: 14,
+    marginTop: 10,
   },
   primaryButton: {
     alignItems: 'center',
