@@ -47,12 +47,15 @@ function TrailMap({
   selectedPin,
   onMapPress,
   onPinPress,
+  onDismissPin,
+  onRemovePin,
   children,
 }) {
   return (
     <>
       <View style={styles.mapContainer}>
         <Map
+          androidView="texture"
           mapStyle="https://tiles.openfreemap.org/styles/liberty"
           onPress={onMapPress}
         >
@@ -83,6 +86,39 @@ function TrailMap({
             </Marker>
           ) : null}
         </Map>
+        {selectedPin ? (
+          <View style={styles.mapPinPopup}>
+            <Image
+              source={{
+                uri: `data:${selectedPin.photoMime};base64,${selectedPin.photoBase64}`,
+              }}
+              style={styles.mapPinPopupPhoto}
+            />
+            <View style={styles.mapPinPopupContent}>
+              <Text numberOfLines={1} style={styles.mapPinPopupTitle}>
+                {selectedPin.title}
+              </Text>
+              <Text numberOfLines={3} style={styles.mapPinPopupDescription}>
+                {selectedPin.description}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => onRemovePin(selectedPin)}
+                style={styles.mapPinPopupRemove}
+              >
+                <Text style={styles.removeButtonText}>Remove pin</Text>
+              </Pressable>
+            </View>
+            <Pressable
+              accessibilityLabel="Close pin details"
+              accessibilityRole="button"
+              onPress={onDismissPin}
+              style={styles.mapPinPopupClose}
+            >
+              <Text style={styles.mapPinPopupCloseText}>X</Text>
+            </Pressable>
+          </View>
+        ) : null}
       </View>
       {children}
       <Text style={styles.mapCaption}>
@@ -97,14 +133,12 @@ function MapPinBuilder({
   pinTitle,
   pinDescription,
   pinPhoto,
-  selectedPin,
   mapPinError,
   isSavingMapPin,
   onTitleChange,
   onDescriptionChange,
   onChoosePhoto,
   onSave,
-  onRemove,
 }) {
   return (
     <>
@@ -113,25 +147,6 @@ function MapPinBuilder({
           ? 'Pin location selected. Add details below.'
           : 'Tap a location on the map to place a pin.'}
       </Text>
-      {selectedPin ? (
-        <View style={styles.mapPinCard}>
-          <Image
-            source={{
-              uri: `data:${selectedPin.photoMime};base64,${selectedPin.photoBase64}`,
-            }}
-            style={styles.mapPinPhoto}
-          />
-          <Text style={styles.trailName}>{selectedPin.title}</Text>
-          <Text style={styles.trailDescription}>{selectedPin.description}</Text>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => onRemove(selectedPin)}
-            style={styles.removeButton}
-          >
-            <Text style={styles.removeButtonText}>Remove pin</Text>
-          </Pressable>
-        </View>
-      ) : null}
       <TextInput
         onChangeText={onTitleChange}
         placeholder="Pin title"
@@ -728,8 +743,10 @@ export default function App() {
             <Text style={styles.sectionTitle}>Map</Text>
             <TrailMap
               draftCoordinate={draftPinCoordinate}
+              onDismissPin={() => setSelectedMapPin(null)}
               onMapPress={handleMapPress}
               onPinPress={setSelectedMapPin}
+              onRemovePin={confirmRemoveMapPin}
               pins={mapPins}
               selectedPin={selectedMapPin}
             >
@@ -739,13 +756,11 @@ export default function App() {
                 mapPinError={mapPinError}
                 onChoosePhoto={handleChooseMapPinPhoto}
                 onDescriptionChange={setPinDescription}
-                onRemove={confirmRemoveMapPin}
                 onSave={handleSaveMapPin}
                 onTitleChange={setPinTitle}
                 pinDescription={pinDescription}
                 pinPhoto={pinPhoto}
                 pinTitle={pinTitle}
-                selectedPin={selectedMapPin}
               />
             </TrailMap>
 
@@ -863,8 +878,10 @@ export default function App() {
             <Text style={styles.sectionTitle}>Explore Teaneck Creek</Text>
             <TrailMap
               draftCoordinate={draftPinCoordinate}
+              onDismissPin={() => setSelectedMapPin(null)}
               onMapPress={handleMapPress}
               onPinPress={setSelectedMapPin}
+              onRemovePin={confirmRemoveMapPin}
               pins={mapPins}
               selectedPin={selectedMapPin}
             >
@@ -874,13 +891,11 @@ export default function App() {
                 mapPinError={mapPinError}
                 onChoosePhoto={handleChooseMapPinPhoto}
                 onDescriptionChange={setPinDescription}
-                onRemove={confirmRemoveMapPin}
                 onSave={handleSaveMapPin}
                 onTitleChange={setPinTitle}
                 pinDescription={pinDescription}
                 pinPhoto={pinPhoto}
                 pinTitle={pinTitle}
-                selectedPin={selectedMapPin}
               />
             </TrailMap>
 
@@ -1174,6 +1189,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     height: 280,
     overflow: 'hidden',
+    position: 'relative',
   },
   mapCaption: {
     color: '#53665A',
@@ -1214,20 +1230,62 @@ const styles = StyleSheet.create({
     minHeight: 88,
     textAlignVertical: 'top',
   },
-  mapPinCard: {
+  mapPinPopup: {
+    alignItems: 'flex-start',
     backgroundColor: '#FFFFFF',
     borderColor: '#D5DED5',
     borderRadius: 10,
     borderWidth: 1,
-    marginBottom: 12,
-    padding: 12,
+    bottom: 10,
+    elevation: 5,
+    flexDirection: 'row',
+    left: 10,
+    padding: 10,
+    position: 'absolute',
+    right: 10,
+    shadowColor: '#183B2A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 5,
+    zIndex: 2,
   },
-  mapPinPhoto: {
+  mapPinPopupPhoto: {
     borderRadius: 8,
-    height: 180,
-    marginBottom: 10,
+    height: 72,
     resizeMode: 'cover',
-    width: '100%',
+    width: 72,
+  },
+  mapPinPopupContent: {
+    flex: 1,
+    marginLeft: 10,
+    marginRight: 4,
+  },
+  mapPinPopupTitle: {
+    color: '#183B2A',
+    fontSize: 15,
+    fontWeight: '700',
+    paddingRight: 4,
+  },
+  mapPinPopupDescription: {
+    color: '#53665A',
+    fontSize: 12,
+    lineHeight: 16,
+    marginTop: 3,
+  },
+  mapPinPopupRemove: {
+    alignSelf: 'flex-start',
+    marginTop: 4,
+  },
+  mapPinPopupClose: {
+    alignItems: 'center',
+    height: 28,
+    justifyContent: 'center',
+    width: 28,
+  },
+  mapPinPopupCloseText: {
+    color: '#53665A',
+    fontSize: 14,
+    fontWeight: '700',
   },
   emptyState: {
     color: '#53665A',
