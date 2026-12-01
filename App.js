@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
-import { Camera, Map } from '@maplibre/maplibre-react-native';
+import { Camera, Map, Marker } from '@maplibre/maplibre-react-native';
 import { openDatabaseAsync } from 'expo-sqlite';
 import {
   Alert,
@@ -41,22 +41,159 @@ const sampleTrailLengthKm = length(
 ).toFixed(2);
 let showcaseDatabase;
 
-function TrailMap() {
+function TrailMap({
+  pins,
+  draftCoordinate,
+  selectedPin,
+  onMapPress,
+  onPinPress,
+  children,
+}) {
   return (
     <>
       <View style={styles.mapContainer}>
         <Map
           mapStyle="https://tiles.openfreemap.org/styles/liberty"
+          onPress={onMapPress}
         >
           <Camera
             centerCoordinate={[-74.0147, 40.8979]}
             zoomLevel={13}
           />
+          {pins.map((pin) => (
+            <Marker
+              key={pin.id}
+              id={`pin-${pin.id}`}
+              lngLat={[pin.longitude, pin.latitude]}
+              onPress={() => onPinPress(pin)}
+            >
+              <View style={styles.mapPinMarker}>
+                <View style={styles.mapPinInner} />
+              </View>
+            </Marker>
+          ))}
+          {draftCoordinate ? (
+            <Marker
+              id="draft-pin"
+              lngLat={draftCoordinate}
+            >
+              <View style={[styles.mapPinMarker, styles.draftMapPinMarker]}>
+                <View style={styles.mapPinInner} />
+              </View>
+            </Marker>
+          ) : null}
         </Map>
       </View>
+      {children}
       <Text style={styles.mapCaption}>
         Turf.js GeoJSON example: sample trail length is {sampleTrailLengthKm} km.
       </Text>
+    </>
+  );
+}
+
+function MapPinBuilder({
+  draftCoordinate,
+  pinTitle,
+  pinDescription,
+  pinPhoto,
+  selectedPin,
+  mapPinError,
+  isSavingMapPin,
+  onTitleChange,
+  onDescriptionChange,
+  onChoosePhoto,
+  onSave,
+  onRemove,
+}) {
+  return (
+    <>
+      <Text style={styles.mapPinHelp}>
+        {draftCoordinate
+          ? 'Pin location selected. Add details below.'
+          : 'Tap a location on the map to place a pin.'}
+      </Text>
+      {selectedPin ? (
+        <View style={styles.mapPinCard}>
+          <Image
+            source={{
+              uri: `data:${selectedPin.photoMime};base64,${selectedPin.photoBase64}`,
+            }}
+            style={styles.mapPinPhoto}
+          />
+          <Text style={styles.trailName}>{selectedPin.title}</Text>
+          <Text style={styles.trailDescription}>{selectedPin.description}</Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => onRemove(selectedPin)}
+            style={styles.removeButton}
+          >
+            <Text style={styles.removeButtonText}>Remove pin</Text>
+          </Pressable>
+        </View>
+      ) : null}
+      <TextInput
+        onChangeText={onTitleChange}
+        placeholder="Pin title"
+        placeholderTextColor="#7B8A7F"
+        style={styles.input}
+        value={pinTitle}
+      />
+      <TextInput
+        multiline
+        onChangeText={onDescriptionChange}
+        placeholder="Pin description"
+        placeholderTextColor="#7B8A7F"
+        style={[styles.input, styles.mapPinDescriptionInput]}
+        value={pinDescription}
+      />
+      {pinPhoto ? (
+        <Image
+          accessibilityLabel="Selected map pin photo"
+          source={{ uri: `data:${pinPhoto.mimeType};base64,${pinPhoto.base64}` }}
+          style={styles.trailPhotoPreview}
+        />
+      ) : null}
+      <Pressable
+        accessibilityRole="button"
+        onPress={onChoosePhoto}
+        style={styles.secondaryButton}
+      >
+        <Text style={styles.secondaryButtonText}>
+          {pinPhoto ? 'Change photo' : 'Choose photo'}
+        </Text>
+      </Pressable>
+      {mapPinError ? (
+        <Text accessibilityRole="alert" style={styles.error}>
+          {mapPinError}
+        </Text>
+      ) : null}
+      <Pressable
+        accessibilityRole="button"
+        disabled={
+          isSavingMapPin ||
+          !draftCoordinate ||
+          !pinTitle.trim() ||
+          !pinDescription.trim() ||
+          !pinPhoto
+        }
+        onPress={onSave}
+        style={[
+          styles.primaryButton,
+          (isSavingMapPin ||
+            !draftCoordinate ||
+            !pinTitle.trim() ||
+            !pinDescription.trim() ||
+            !pinPhoto) &&
+            styles.disabledButton,
+        ]}
+      >
+        {isSavingMapPin ? (
+          <ActivityIndicator color="#FFFFFF" />
+        ) : (
+          <Text style={styles.primaryButtonText}>Save map pin</Text>
+        )}
+      </Pressable>
     </>
   );
 }
@@ -96,6 +233,16 @@ async function initializeSQLiteShowcaseDatabase() {
     );
     CREATE TABLE IF NOT EXISTS showcase_metadata (
       key TEXT PRIMARY KEY NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS map_pins (
+      id INTEGER PRIMARY KEY,
+      title TEXT NOT NULL,
+      description TEXT NOT NULL,
+      photo_mime TEXT NOT NULL,
+      photo_base64 TEXT NOT NULL,
+      longitude REAL NOT NULL,
+      latitude REAL NOT NULL,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
   `);
 
@@ -143,6 +290,43 @@ async function removeSQLiteShowcaseTrail(id) {
   return getSQLiteShowcaseTrails();
 }
 
+async function getSQLiteMapPins() {
+  await initializeSQLiteShowcaseDatabase();
+  return showcaseDatabase.getAllAsync(
+    `SELECT id, title, description, photo_mime AS photoMime,
+      photo_base64 AS photoBase64, longitude, latitude
+     FROM map_pins ORDER BY id DESC`,
+  );
+}
+
+async function addSQLiteMapPin(pin) {
+  await initializeSQLiteShowcaseDatabase();
+  await showcaseDatabase.runAsync(
+    `INSERT INTO map_pins
+      (title, description, photo_mime, photo_base64, longitude, latitude)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+    pin.title,
+    pin.description,
+    pin.photoMime,
+    pin.photoBase64,
+    pin.longitude,
+    pin.latitude,
+  );
+  return getSQLiteMapPins();
+}
+
+async function removeSQLiteMapPin(id) {
+  await initializeSQLiteShowcaseDatabase();
+  const result = await showcaseDatabase.runAsync(
+    'DELETE FROM map_pins WHERE id = ?',
+    id,
+  );
+  if (result.changes === 0) {
+    throw new Error('This map pin no longer exists.');
+  }
+  return getSQLiteMapPins();
+}
+
 function getAuthErrorMessage(code) {
   const messages = {
     'auth/email-already-in-use': 'An account already exists for this email.',
@@ -183,6 +367,28 @@ export default function App() {
   const [isWritingSQLiteDemo, setIsWritingSQLiteDemo] = useState(false);
   const [removingSQLiteTrailId, setRemovingSQLiteTrailId] = useState(null);
   const [sqliteStatusMessage, setSQLiteStatusMessage] = useState('');
+  const [mapPins, setMapPins] = useState([]);
+  const [draftPinCoordinate, setDraftPinCoordinate] = useState(null);
+  const [pinTitle, setPinTitle] = useState('');
+  const [pinDescription, setPinDescription] = useState('');
+  const [pinPhoto, setPinPhoto] = useState(null);
+  const [selectedMapPin, setSelectedMapPin] = useState(null);
+  const [mapPinError, setMapPinError] = useState('');
+  const [isSavingMapPin, setIsSavingMapPin] = useState(false);
+
+  useEffect(() => {
+    let isCurrent = true;
+    getSQLiteMapPins()
+      .then((pins) => {
+        if (isCurrent) setMapPins(pins);
+      })
+      .catch((error) => {
+        if (isCurrent) setMapPinError(error.message);
+      });
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!firebaseAuthModule || !firebaseAuth) {
@@ -387,6 +593,107 @@ export default function App() {
     });
   }
 
+  function handleMapPress(event) {
+    const coordinate =
+      event?.nativeEvent?.lngLat ?? event?.lngLat;
+    if (!coordinate) {
+      return;
+    }
+    setDraftPinCoordinate([coordinate[0], coordinate[1]]);
+    setSelectedMapPin(null);
+    setMapPinError('');
+  }
+
+  async function handleChooseMapPinPhoto() {
+    setMapPinError('');
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      setMapPinError('Photo library permission is required.');
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      quality: 0.8,
+      base64: true,
+    });
+
+    if (result.canceled || !result.assets[0]) {
+      return;
+    }
+
+    const asset = result.assets[0];
+    if (!asset.base64) {
+      setMapPinError('This photo could not be read.');
+      return;
+    }
+    if (asset.fileSize && asset.fileSize > 10 * 1024 * 1024) {
+      setMapPinError('Photo must be no larger than 10 MB.');
+      return;
+    }
+
+    setPinPhoto({
+      base64: asset.base64,
+      mimeType: asset.mimeType ?? 'image/jpeg',
+    });
+  }
+
+  async function handleSaveMapPin() {
+    if (!draftPinCoordinate || !pinTitle.trim() || !pinDescription.trim() || !pinPhoto) {
+      setMapPinError('Tap the map, then add a title, description, and photo.');
+      return;
+    }
+
+    setIsSavingMapPin(true);
+    setMapPinError('');
+    try {
+      const pins = await addSQLiteMapPin({
+        title: pinTitle.trim(),
+        description: pinDescription.trim(),
+        photoMime: pinPhoto.mimeType,
+        photoBase64: pinPhoto.base64,
+        longitude: draftPinCoordinate[0],
+        latitude: draftPinCoordinate[1],
+      });
+      setMapPins(pins);
+      setDraftPinCoordinate(null);
+      setPinTitle('');
+      setPinDescription('');
+      setPinPhoto(null);
+    } catch (error) {
+      setMapPinError(error.message);
+    } finally {
+      setIsSavingMapPin(false);
+    }
+  }
+
+  async function handleRemoveMapPin(pin) {
+    try {
+      const pins = await removeSQLiteMapPin(pin.id);
+      setMapPins(pins);
+      setSelectedMapPin(null);
+      setMapPinError('');
+    } catch (error) {
+      setMapPinError(error.message);
+    }
+  }
+
+  function confirmRemoveMapPin(pin) {
+    Alert.alert(
+      'Remove map pin?',
+      `Remove "${pin.title}" from this device?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Remove',
+          style: 'destructive',
+          onPress: () => handleRemoveMapPin(pin),
+        },
+      ],
+    );
+  }
+
   async function handleCreateTrail() {
     setTrailError('');
     setIsSavingTrail(true);
@@ -419,7 +726,28 @@ export default function App() {
             <Text style={styles.title}>Trail directory</Text>
             <Text style={styles.subtitle}>Signed in as {user.email}</Text>
             <Text style={styles.sectionTitle}>Map</Text>
-            <TrailMap />
+            <TrailMap
+              draftCoordinate={draftPinCoordinate}
+              onMapPress={handleMapPress}
+              onPinPress={setSelectedMapPin}
+              pins={mapPins}
+              selectedPin={selectedMapPin}
+            >
+              <MapPinBuilder
+                draftCoordinate={draftPinCoordinate}
+                isSavingMapPin={isSavingMapPin}
+                mapPinError={mapPinError}
+                onChoosePhoto={handleChooseMapPinPhoto}
+                onDescriptionChange={setPinDescription}
+                onRemove={confirmRemoveMapPin}
+                onSave={handleSaveMapPin}
+                onTitleChange={setPinTitle}
+                pinDescription={pinDescription}
+                pinPhoto={pinPhoto}
+                pinTitle={pinTitle}
+                selectedPin={selectedMapPin}
+              />
+            </TrailMap>
 
             <Text style={styles.sectionTitle}>Add a trail</Text>
             <TextInput
@@ -533,7 +861,28 @@ export default function App() {
             />
             <Text style={styles.imageCaption}>Forest trail photo via Unsplash</Text>
             <Text style={styles.sectionTitle}>Explore Teaneck Creek</Text>
-            <TrailMap />
+            <TrailMap
+              draftCoordinate={draftPinCoordinate}
+              onMapPress={handleMapPress}
+              onPinPress={setSelectedMapPin}
+              pins={mapPins}
+              selectedPin={selectedMapPin}
+            >
+              <MapPinBuilder
+                draftCoordinate={draftPinCoordinate}
+                isSavingMapPin={isSavingMapPin}
+                mapPinError={mapPinError}
+                onChoosePhoto={handleChooseMapPinPhoto}
+                onDescriptionChange={setPinDescription}
+                onRemove={confirmRemoveMapPin}
+                onSave={handleSaveMapPin}
+                onTitleChange={setPinTitle}
+                pinDescription={pinDescription}
+                pinPhoto={pinPhoto}
+                pinTitle={pinTitle}
+                selectedPin={selectedMapPin}
+              />
+            </TrailMap>
 
             {firebaseAuthEnabled ? (
               <>
@@ -831,6 +1180,54 @@ const styles = StyleSheet.create({
     fontSize: 14,
     marginBottom: 18,
     marginTop: 8,
+  },
+  mapPinMarker: {
+    alignItems: 'center',
+    backgroundColor: '#286343',
+    borderColor: '#FFFFFF',
+    borderRadius: 14,
+    borderWidth: 3,
+    height: 28,
+    justifyContent: 'center',
+    shadowColor: '#183B2A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 3,
+    width: 28,
+  },
+  draftMapPinMarker: {
+    backgroundColor: '#D97706',
+  },
+  mapPinInner: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 4,
+    height: 8,
+    width: 8,
+  },
+  mapPinHelp: {
+    color: '#53665A',
+    fontSize: 14,
+    marginBottom: 12,
+    marginTop: 10,
+  },
+  mapPinDescriptionInput: {
+    minHeight: 88,
+    textAlignVertical: 'top',
+  },
+  mapPinCard: {
+    backgroundColor: '#FFFFFF',
+    borderColor: '#D5DED5',
+    borderRadius: 10,
+    borderWidth: 1,
+    marginBottom: 12,
+    padding: 12,
+  },
+  mapPinPhoto: {
+    borderRadius: 8,
+    height: 180,
+    marginBottom: 10,
+    resizeMode: 'cover',
+    width: '100%',
   },
   emptyState: {
     color: '#53665A',
