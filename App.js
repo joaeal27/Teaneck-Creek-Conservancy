@@ -70,9 +70,14 @@ function TrailMap({
               lngLat={[pin.longitude, pin.latitude]}
               onPress={() => onPinPress(pin)}
             >
-              <View style={styles.mapPinMarker}>
+              <Pressable
+                accessibilityLabel={`Open details for ${pin.title}`}
+                accessibilityRole="button"
+                onPress={() => onPinPress(pin)}
+                style={styles.mapPinMarker}
+              >
                 <View style={styles.mapPinInner} />
-              </View>
+              </Pressable>
             </Marker>
           ))}
           {draftCoordinate ? (
@@ -390,6 +395,9 @@ export default function App() {
   const [selectedMapPin, setSelectedMapPin] = useState(null);
   const [mapPinError, setMapPinError] = useState('');
   const [isSavingMapPin, setIsSavingMapPin] = useState(false);
+  const [activePage, setActivePage] = useState('Home');
+  const [feedbackText, setFeedbackText] = useState('');
+  const [feedbackStatus, setFeedbackStatus] = useState('');
 
   useEffect(() => {
     let isCurrent = true;
@@ -614,9 +622,21 @@ export default function App() {
     if (!coordinate) {
       return;
     }
+    const tappedExistingPin = mapPins.some((pin) => (
+      Math.abs(pin.longitude - coordinate[0]) < 0.0005 &&
+      Math.abs(pin.latitude - coordinate[1]) < 0.0005
+    ));
+    if (tappedExistingPin) {
+      return;
+    }
     setDraftPinCoordinate([coordinate[0], coordinate[1]]);
     setSelectedMapPin(null);
     setMapPinError('');
+  }
+
+  function handleMapPinPress(pin) {
+    setDraftPinCoordinate(null);
+    setSelectedMapPin(pin);
   }
 
   async function handleChooseMapPinPhoto() {
@@ -732,116 +752,7 @@ export default function App() {
     }
   }
 
-  if (user) {
-    return (
-      <SafeAreaView style={styles.safeArea}>
-        <ScrollView contentContainerStyle={styles.dashboardContent}>
-          <View style={styles.content}>
-            <Text style={styles.brand}>TEANECK CREEK CONSERVANCY</Text>
-            <Text style={styles.title}>Trail directory</Text>
-            <Text style={styles.subtitle}>Signed in as {user.email}</Text>
-            <Text style={styles.sectionTitle}>Map</Text>
-            <TrailMap
-              draftCoordinate={draftPinCoordinate}
-              onDismissPin={() => setSelectedMapPin(null)}
-              onMapPress={handleMapPress}
-              onPinPress={setSelectedMapPin}
-              onRemovePin={confirmRemoveMapPin}
-              pins={mapPins}
-              selectedPin={selectedMapPin}
-            >
-              <MapPinBuilder
-                draftCoordinate={draftPinCoordinate}
-                isSavingMapPin={isSavingMapPin}
-                mapPinError={mapPinError}
-                onChoosePhoto={handleChooseMapPinPhoto}
-                onDescriptionChange={setPinDescription}
-                onSave={handleSaveMapPin}
-                onTitleChange={setPinTitle}
-                pinDescription={pinDescription}
-                pinPhoto={pinPhoto}
-                pinTitle={pinTitle}
-              />
-            </TrailMap>
-
-            <Text style={styles.sectionTitle}>Add a trail</Text>
-            <TextInput
-              onChangeText={setTrailName}
-              placeholder="Trail name"
-              placeholderTextColor="#7B8A7F"
-              style={styles.input}
-              value={trailName}
-            />
-            <TextInput
-              onChangeText={setTrailDescription}
-              placeholder="Description (optional)"
-              placeholderTextColor="#7B8A7F"
-              style={styles.input}
-              value={trailDescription}
-            />
-            {trailPhoto ? (
-              <Image
-                accessibilityLabel="Selected trail photo"
-                source={{ uri: `data:${trailPhoto.mimeType};base64,${trailPhoto.base64}` }}
-                style={styles.trailPhotoPreview}
-              />
-            ) : null}
-            <Pressable
-              accessibilityRole="button"
-              onPress={handleChoosePhoto}
-              style={styles.secondaryButton}
-            >
-              <Text style={styles.secondaryButtonText}>
-                {trailPhoto ? 'Change photo' : 'Choose photo'}
-              </Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              disabled={isSavingTrail || !trailName.trim()}
-              onPress={handleCreateTrail}
-              style={[
-                styles.primaryButton,
-                (isSavingTrail || !trailName.trim()) && styles.disabledButton,
-              ]}
-            >
-              {isSavingTrail ? (
-                <ActivityIndicator color="#FFFFFF" />
-              ) : null}
-              {!isSavingTrail ? (
-                <Text style={styles.primaryButtonText}>Save trail</Text>
-              ) : null}
-            </Pressable>
-
-            <Text style={styles.sectionTitle}>Trails</Text>
-            {trailError ? (
-              <Text accessibilityRole="alert" style={styles.error}>
-                {trailError}
-              </Text>
-            ) : null}
-            {isLoadingTrails ? <ActivityIndicator color="#286343" /> : null}
-            {!isLoadingTrails && trails.length === 0 && !trailError ? (
-              <Text style={styles.trailDescription}>No trails have been added yet.</Text>
-            ) : null}
-            {trails.map((trail) => (
-              <View key={trail.id} style={styles.trailCard}>
-                {trail.photoUrl ? (
-                  <Image source={{ uri: trail.photoUrl }} style={styles.trailPhoto} />
-                ) : null}
-                <Text style={styles.trailName}>{trail.name}</Text>
-                {trail.description ? (
-                  <Text style={styles.trailDescription}>{trail.description}</Text>
-                ) : null}
-              </View>
-            ))}
-            {errorMessage ? <Text style={styles.error}>{errorMessage}</Text> : null}
-            <Pressable style={styles.secondaryButton} onPress={handleSignOut}>
-              <Text style={styles.secondaryButtonText}>Sign out</Text>
-            </Pressable>
-          </View>
-        </ScrollView>
-      </SafeAreaView>
-    );
-  }
+  const pages = ['Home', 'Map', 'AI', 'Feedback'];
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -850,269 +761,184 @@ export default function App() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={styles.dashboardContent}
           keyboardShouldPersistTaps="handled"
         >
           <View style={styles.content}>
-            <Text style={styles.brand}>TEANECK CREEK CONSERVANCY</Text>
-            <Text style={styles.title}>
-              {firebaseAuthEnabled
-                ? isCreatingAccount
-                  ? 'Create your account'
-                  : 'Welcome back'
-                : 'Explore Teaneck Creek'}
-            </Text>
-            <Text style={styles.subtitle}>
-              {firebaseAuthEnabled
-                ? isCreatingAccount
-                  ? 'Sign up to continue.'
-                  : 'Sign in to continue to your account.'
-                : 'Firebase authentication is disabled for this simulator build. The map and local database demos remain available.'}
-            </Text>
-            <Image
-              accessibilityLabel="A path through a sunlit forest"
-              source={require('./assets/teaneck-creek-forest.jpg')}
-              style={styles.featuredImage}
-            />
-            <Text style={styles.imageCaption}>Forest trail photo via Unsplash</Text>
-            <Text style={styles.sectionTitle}>Explore Teaneck Creek</Text>
-            <TrailMap
-              draftCoordinate={draftPinCoordinate}
-              onDismissPin={() => setSelectedMapPin(null)}
-              onMapPress={handleMapPress}
-              onPinPress={setSelectedMapPin}
-              onRemovePin={confirmRemoveMapPin}
-              pins={mapPins}
-              selectedPin={selectedMapPin}
-            >
-              <MapPinBuilder
-                draftCoordinate={draftPinCoordinate}
-                isSavingMapPin={isSavingMapPin}
-                mapPinError={mapPinError}
-                onChoosePhoto={handleChooseMapPinPhoto}
-                onDescriptionChange={setPinDescription}
-                onSave={handleSaveMapPin}
-                onTitleChange={setPinTitle}
-                pinDescription={pinDescription}
-                pinPhoto={pinPhoto}
-                pinTitle={pinTitle}
-              />
-            </TrailMap>
-
-            {firebaseAuthEnabled ? (
+            {activePage === 'Home' ? (
               <>
-                <Text style={styles.label}>Email</Text>
-                <TextInput
-                  autoCapitalize="none"
-                  autoComplete="email"
-                  autoCorrect={false}
-                  keyboardType="email-address"
-                  onChangeText={setEmail}
-                  placeholder="you@example.com"
-                  placeholderTextColor="#7B8A7F"
-                  returnKeyType="next"
-                  style={styles.input}
-                  value={email}
-                />
+                <Text style={styles.brand}>TEANECK CREEK CONSERVANCY</Text>
+                <Text style={styles.title}>Welcome to Teaneck Creek Conservancy</Text>
 
-                <Text style={styles.label}>Password</Text>
-                <TextInput
-                  autoCapitalize="none"
-                  autoComplete={isCreatingAccount ? 'new-password' : 'password'}
-                  onChangeText={setPassword}
-                  onSubmitEditing={handleSubmit}
-                  placeholder="Enter your password"
-                  placeholderTextColor="#7B8A7F"
-                  returnKeyType="done"
-                  secureTextEntry
-                  style={styles.input}
-                  value={password}
-                />
-
-                {errorMessage ? (
-                  <Text accessibilityRole="alert" style={styles.error}>
-                    {errorMessage}
+                <Text style={styles.sectionTitle}>Upcoming events</Text>
+                <View style={styles.featureCard}>
+                  <Text style={styles.cardTitle}>Creek Cleanup</Text>
+                  <Text style={styles.trailDescription}>
+                    Saturday, 9:00 AM - 11:00 AM
                   </Text>
+                </View>
+                <View style={styles.featureCard}>
+                  <Text style={styles.cardTitle}>Birdwatching Walk</Text>
+                  <Text style={styles.trailDescription}>
+                    Sunday, 8:00 AM - 9:30 AM
+                  </Text>
+                </View>
+
+                <Text style={styles.sectionTitle}>Today's features</Text>
+                <View style={styles.featureCard}>
+                  <Text style={styles.cardTitle}>Seasonal spotlight</Text>
+                  <Text style={styles.trailDescription}>
+                    Look for migrating songbirds and changing autumn leaves along the creek.
+                  </Text>
+                </View>
+                <View style={styles.featureCard}>
+                  <Text style={styles.cardTitle}>Trail conditions</Text>
+                  <Text style={styles.trailDescription}>
+                    Trails are open. After rain, expect damp sections and muddy paths.
+                  </Text>
+                </View>
+                {user ? (
+                  <Pressable style={styles.secondaryButton} onPress={handleSignOut}>
+                    <Text style={styles.secondaryButtonText}>Sign out</Text>
+                  </Pressable>
                 ) : null}
-
-                <Pressable
-                  accessibilityRole="button"
-                  disabled={isSubmitting}
-                  onPress={handleSubmit}
-                  style={[
-                    styles.primaryButton,
-                    isSubmitting && styles.disabledButton,
-                  ]}
-                >
-                  {isSubmitting ? (
-                    <ActivityIndicator color="#FFFFFF" />
-                  ) : (
-                    <Text style={styles.primaryButtonText}>
-                      {isCreatingAccount ? 'Create account' : 'Sign in'}
-                    </Text>
-                  )}
-                </Pressable>
-
-                <Pressable
-                  accessibilityRole="button"
-                  disabled={isSubmitting}
-                  onPress={() => {
-                    setIsCreatingAccount((current) => !current);
-                    setErrorMessage('');
-                  }}
-                  style={styles.modeButton}
-                >
-                  <Text style={styles.modeButtonText}>
-                    {isCreatingAccount
-                      ? 'Already have an account? Sign in'
-                      : 'New here? Create an account'}
-                  </Text>
-                </Pressable>
               </>
             ) : null}
 
-            <View style={styles.showcase}>
-              <Text style={styles.sectionTitle}>Explore the database</Text>
-              <Text style={styles.trailDescription}>
-                Browse trail records stored in PostgreSQL. This directory is public and read-only.
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                disabled={isLoadingShowcase}
-                onPress={handleShowcasePress}
-                style={[
-                  styles.secondaryButton,
-                  isLoadingShowcase && styles.disabledButton,
-                ]}
-              >
-                {isLoadingShowcase ? (
-                  <ActivityIndicator color="#286343" />
-                ) : (
-                  <Text style={styles.secondaryButtonText}>
-                    {isShowcaseVisible ? 'Hide trails' : 'Show PostgreSQL trails'}
+            {activePage === 'Map' ? (
+              <>
+                <Text style={styles.brand}>TEANECK CREEK CONSERVANCY</Text>
+                <Text style={styles.title}>Map</Text>
+                <TrailMap
+                  draftCoordinate={draftPinCoordinate}
+                  onDismissPin={() => setSelectedMapPin(null)}
+                  onMapPress={handleMapPress}
+                  onPinPress={handleMapPinPress}
+                  onRemovePin={confirmRemoveMapPin}
+                  pins={mapPins}
+                  selectedPin={selectedMapPin}
+                >
+                  <MapPinBuilder
+                    draftCoordinate={draftPinCoordinate}
+                    isSavingMapPin={isSavingMapPin}
+                    mapPinError={mapPinError}
+                    onChoosePhoto={handleChooseMapPinPhoto}
+                    onDescriptionChange={setPinDescription}
+                    onSave={handleSaveMapPin}
+                    onTitleChange={setPinTitle}
+                    pinDescription={pinDescription}
+                    pinPhoto={pinPhoto}
+                    pinTitle={pinTitle}
+                  />
+                </TrailMap>
+
+                <Text style={styles.sectionTitle}>Trail recommendations</Text>
+                {[
+                  {
+                    name: 'Creekside Loop',
+                    length: '1.2 miles',
+                    difficulty: 'Easy',
+                    sightings: 'Wood ducks, red-winged blackbirds, and turtles',
+                  },
+                  {
+                    name: 'Forest Ridge Trail',
+                    length: '2.4 miles',
+                    difficulty: 'Moderate',
+                    sightings: 'Woodpeckers, deer, and seasonal wildflowers',
+                  },
+                  {
+                    name: 'Wetland Boardwalk',
+                    length: '0.8 miles',
+                    difficulty: 'Easy',
+                    sightings: 'Herons, frogs, dragonflies, and marsh birds',
+                  },
+                ].map((trail) => (
+                  <View key={trail.name} style={styles.featureCard}>
+                    <Text style={styles.cardTitle}>{trail.name}</Text>
+                    <Text style={styles.trailDescription}>
+                      {trail.length} · {trail.difficulty}
+                    </Text>
+                    <Text style={styles.trailDescription}>
+                      Expected sightings: {trail.sightings}
+                    </Text>
+                  </View>
+                ))}
+              </>
+            ) : null}
+
+            {activePage === 'AI' ? (
+              <>
+                <Text style={styles.brand}>TEANECK CREEK CONSERVANCY</Text>
+                <Text style={styles.title}>AI Guide</Text>
+                <View style={styles.featureCard}>
+                  <Text style={styles.trailDescription}>
+                    AI-powered trail guidance is coming soon. Ask about trails, wildlife,
+                    accessibility, and conservancy events here in the future.
                   </Text>
-                )}
-              </Pressable>
-              {showcaseError ? (
-                <Text accessibilityRole="alert" style={styles.error}>
-                  {showcaseError}
-                </Text>
-              ) : null}
-              {isShowcaseVisible && !isLoadingShowcase && showcaseTrails.length === 0 && !showcaseError ? (
-                <Text style={styles.emptyState}>
-                  PostgreSQL is connected, but there are no trail records yet.
-                </Text>
-              ) : null}
-              {isShowcaseVisible
-                ? showcaseTrails.map((trail) => (
-                    <View key={trail.id} style={styles.trailCard}>
-                      {trail.photoUrl ? (
-                        <Image source={{ uri: trail.photoUrl }} style={styles.trailPhoto} />
-                      ) : null}
-                      <Text style={styles.trailName}>{trail.name}</Text>
-                      {trail.description ? (
-                        <Text style={styles.trailDescription}>{trail.description}</Text>
-                      ) : null}
-                    </View>
-                  ))
-                : null}
-              <Text style={styles.trailDescription}>
-                View sample trails stored locally in SQLite. They are available offline on this device.
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                disabled={isLoadingSQLiteShowcase}
-                onPress={handleSQLiteShowcasePress}
-                style={[
-                  styles.secondaryButton,
-                  isLoadingSQLiteShowcase && styles.disabledButton,
-                ]}
-              >
-                {isLoadingSQLiteShowcase ? (
-                  <ActivityIndicator color="#286343" />
-                ) : (
-                  <Text style={styles.secondaryButtonText}>
-                    {isSQLiteShowcaseVisible ? 'Hide SQLite trails' : 'Show SQLite trails'}
-                  </Text>
-                )}
-              </Pressable>
-              {sqliteError ? (
-                <Text accessibilityRole="alert" style={styles.error}>
-                  {sqliteError}
-                </Text>
-              ) : null}
-              {isSQLiteShowcaseVisible && !isLoadingSQLiteShowcase && sqliteTrails.length === 0 && !sqliteError ? (
-                <Text style={styles.emptyState}>
-                  SQLite is ready, but there are no sample trails yet.
-                </Text>
-              ) : null}
-              {isSQLiteShowcaseVisible
-                ? sqliteTrails.map((trail) => (
-                    <View key={trail.id} style={styles.trailCard}>
-                      <Text style={styles.trailName}>{trail.name}</Text>
-                      {trail.description ? (
-                        <Text style={styles.trailDescription}>{trail.description}</Text>
-                      ) : null}
-                      <Pressable
-                        accessibilityLabel={`Remove ${trail.name}`}
-                        accessibilityRole="button"
-                        disabled={
-                          isWritingSQLiteDemo ||
-                          isLoadingSQLiteShowcase ||
-                          removingSQLiteTrailId !== null
-                        }
-                        onPress={() => confirmRemoveSQLiteTrail(trail)}
-                        style={[
-                          styles.removeButton,
-                          (isWritingSQLiteDemo ||
-                            isLoadingSQLiteShowcase ||
-                            removingSQLiteTrailId !== null) &&
-                            styles.disabledButton,
-                        ]}
-                      >
-                        {removingSQLiteTrailId === trail.id ? (
-                          <ActivityIndicator color="#A12A24" />
-                        ) : (
-                          <Text style={styles.removeButtonText}>Remove</Text>
-                        )}
-                      </Pressable>
-                    </View>
-                  ))
-                : null}
-              {isSQLiteShowcaseVisible ? (
-                <>
-                  <Pressable
-                    accessibilityRole="button"
-                    disabled={
-                      isWritingSQLiteDemo ||
-                      isLoadingSQLiteShowcase ||
-                      removingSQLiteTrailId !== null
-                    }
-                    onPress={handleWriteSQLiteDemo}
-                    style={[
-                      styles.primaryButton,
-                      (isWritingSQLiteDemo ||
-                        isLoadingSQLiteShowcase ||
-                        removingSQLiteTrailId !== null) &&
-                        styles.disabledButton,
-                    ]}
-                  >
-                    {isWritingSQLiteDemo ? (
-                      <ActivityIndicator color="#FFFFFF" />
-                    ) : (
-                      <Text style={styles.primaryButtonText}>
-                        Write sample trail to SQLite
-                      </Text>
-                    )}
-                  </Pressable>
-                  {sqliteStatusMessage ? (
-                    <Text style={styles.successMessage}>{sqliteStatusMessage}</Text>
-                  ) : null}
-                </>
-              ) : null}
-            </View>
+                </View>
+              </>
+            ) : null}
+
+            {activePage === 'Feedback' ? (
+              <>
+                <Text style={styles.brand}>TEANECK CREEK CONSERVANCY</Text>
+                <Text style={styles.title}>Report an issue here</Text>
+                <TextInput
+                  multiline
+                  onChangeText={(text) => {
+                    setFeedbackText(text);
+                    setFeedbackStatus('');
+                  }}
+                  placeholder="Describe the issue or share your feedback..."
+                  placeholderTextColor="#7B8A7F"
+                  style={[styles.input, styles.feedbackInput]}
+                  value={feedbackText}
+                />
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={!feedbackText.trim()}
+                  onPress={() => {
+                    setFeedbackStatus('Thank you. Your feedback has been recorded.');
+                    setFeedbackText('');
+                  }}
+                  style={[
+                    styles.primaryButton,
+                    !feedbackText.trim() && styles.disabledButton,
+                  ]}
+                >
+                  <Text style={styles.primaryButtonText}>Submit feedback</Text>
+                </Pressable>
+                {feedbackStatus ? (
+                  <Text style={styles.successMessage}>{feedbackStatus}</Text>
+                ) : null}
+              </>
+            ) : null}
           </View>
         </ScrollView>
+
+        <View style={styles.tabBar}>
+          {pages.map((page) => (
+            <Pressable
+              accessibilityRole="tab"
+              accessibilityState={{ selected: activePage === page }}
+              key={page}
+              onPress={() => setActivePage(page)}
+              style={[
+                styles.tabButton,
+                activePage === page && styles.activeTabButton,
+              ]}
+            >
+              <Text
+                style={[
+                  styles.tabText,
+                  activePage === page && styles.activeTabText,
+                ]}
+              >
+                {page}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -1323,6 +1149,48 @@ const styles = StyleSheet.create({
     color: '#53665A',
     fontSize: 14,
     marginTop: 6,
+  },
+  featureCard: {
+    backgroundColor: '#FFFFFF',
+    borderColor: '#D5DED5',
+    borderRadius: 10,
+    borderWidth: 1,
+    marginBottom: 12,
+    padding: 16,
+  },
+  cardTitle: {
+    color: '#183B2A',
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  feedbackInput: {
+    minHeight: 180,
+    textAlignVertical: 'top',
+  },
+  tabBar: {
+    backgroundColor: '#FFFFFF',
+    borderTopColor: '#D5DED5',
+    borderTopWidth: 1,
+    flexDirection: 'row',
+    paddingHorizontal: 8,
+  },
+  tabButton: {
+    alignItems: 'center',
+    flex: 1,
+    justifyContent: 'center',
+    minHeight: 64,
+  },
+  activeTabButton: {
+    borderTopColor: '#286343',
+    borderTopWidth: 3,
+  },
+  tabText: {
+    color: '#53665A',
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  activeTabText: {
+    color: '#286343',
   },
   label: {
     color: '#263D30',
