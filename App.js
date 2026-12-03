@@ -93,12 +93,14 @@ function TrailMap({
         </Map>
         {selectedPin ? (
           <View style={styles.mapPinPopup}>
-            <Image
-              source={{
-                uri: `data:${selectedPin.photoMime};base64,${selectedPin.photoBase64}`,
-              }}
-              style={styles.mapPinPopupPhoto}
-            />
+            {selectedPin.photoBase64 ? (
+              <Image
+                source={{
+                  uri: `data:${selectedPin.photoMime};base64,${selectedPin.photoBase64}`,
+                }}
+                style={styles.mapPinPopupPhoto}
+              />
+            ) : null}
             <View style={styles.mapPinPopupContent}>
               <Text numberOfLines={1} style={styles.mapPinPopupTitle}>
                 {selectedPin.title}
@@ -180,7 +182,7 @@ function MapPinBuilder({
         style={styles.secondaryButton}
       >
         <Text style={styles.secondaryButtonText}>
-          {pinPhoto ? 'Change photo' : 'Choose photo'}
+          {pinPhoto ? 'Change photo' : 'Choose photo (optional)'}
         </Text>
       </Pressable>
       {mapPinError ? (
@@ -194,8 +196,7 @@ function MapPinBuilder({
           isSavingMapPin ||
           !draftCoordinate ||
           !pinTitle.trim() ||
-          !pinDescription.trim() ||
-          !pinPhoto
+          !pinDescription.trim()
         }
         onPress={onSave}
         style={[
@@ -203,8 +204,7 @@ function MapPinBuilder({
           (isSavingMapPin ||
             !draftCoordinate ||
             !pinTitle.trim() ||
-            !pinDescription.trim() ||
-            !pinPhoto) &&
+            !pinDescription.trim()) &&
             styles.disabledButton,
         ]}
       >
@@ -675,8 +675,8 @@ export default function App() {
   }
 
   async function handleSaveMapPin() {
-    if (!draftPinCoordinate || !pinTitle.trim() || !pinDescription.trim() || !pinPhoto) {
-      setMapPinError('Tap the map, then add a title, description, and photo.');
+    if (!draftPinCoordinate || !pinTitle.trim() || !pinDescription.trim()) {
+      setMapPinError('Tap the map, then add a title and description.');
       return;
     }
 
@@ -686,8 +686,8 @@ export default function App() {
       const pins = await addSQLiteMapPin({
         title: pinTitle.trim(),
         description: pinDescription.trim(),
-        photoMime: pinPhoto.mimeType,
-        photoBase64: pinPhoto.base64,
+        photoMime: pinPhoto?.mimeType ?? '',
+        photoBase64: pinPhoto?.base64 ?? '',
         longitude: draftPinCoordinate[0],
         latitude: draftPinCoordinate[1],
       });
