@@ -1012,8 +1012,8 @@ ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/usr/bin/actool --
 
 ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
 
-Build description signature: 98e5f07c7bfed9be9228b9ac3f22adb9
-Build description path: /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/XCBuildData/98e5f07c7bfed9be9228b9ac3f22adb9.xcbuilddata
+Build description signature: 29071e3b7960327a427cfa8b21119cdb
+Build description path: /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/XCBuildData/29071e3b7960327a427cfa8b21119cdb.xcbuilddata
 ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache
     cd /Users/joaquinealdama/Documents/GitHub/Teaneck\ Creek\ Conservancy/ios
     /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -o /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache
@@ -4343,14 +4343,6 @@ PhaseScriptExecution [CP-User]\ [Expo]\ Switch\ ExpoModulesCore\ XCFramework\ fo
     export variant\=normal
     /bin/sh -c /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/Pods.build/Debug-iphonesimulator/ExpoModulesCore.build/Script-46EB2E000144E0.sh
 
-ProcessInfoPlistFile /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Products/Debug-iphonesimulator/ExpoImagePicker/ExpoImagePicker.framework/Info.plist /Users/joaquinealdama/Documents/GitHub/Teaneck\ Creek\ Conservancy/ios/Pods/Target\ Support\ Files/ExpoImagePicker/ExpoImagePicker-Info.plist (in target 'ExpoImagePicker' from project 'Pods')
-    cd /Users/joaquinealdama/Documents/GitHub/Teaneck\ Creek\ Conservancy/ios/Pods
-    builtin-infoPlistUtility /Users/joaquinealdama/Documents/GitHub/Teaneck\ Creek\ Conservancy/ios/Pods/Target\ Support\ Files/ExpoImagePicker/ExpoImagePicker-Info.plist -producttype com.apple.product-type.framework -expandbuildsettings -format binary -platform iphonesimulator -o /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Products/Debug-iphonesimulator/ExpoImagePicker/ExpoImagePicker.framework/Info.plist
-
-ProcessInfoPlistFile /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Products/Debug-iphonesimulator/ExpoKeepAwake/ExpoKeepAwake.framework/Info.plist /Users/joaquinealdama/Documents/GitHub/Teaneck\ Creek\ Conservancy/ios/Pods/Target\ Support\ Files/ExpoKeepAwake/ExpoKeepAwake-Info.plist (in target 'ExpoKeepAwake' from project 'Pods')
-    cd /Users/joaquinealdama/Documents/GitHub/Teaneck\ Creek\ Conservancy/ios/Pods
-    builtin-infoPlistUtility /Users/joaquinealdama/Documents/GitHub/Teaneck\ Creek\ Conservancy/ios/Pods/Target\ Support\ Files/ExpoKeepAwake/ExpoKeepAwake-Info.plist -producttype com.apple.product-type.framework -expandbuildsettings -format binary -platform iphonesimulator -o /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Products/Debug-iphonesimulator/ExpoKeepAwake/ExpoKeepAwake.framework/Info.plist
-
 ProcessInfoPlistFile /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Products/Debug-iphonesimulator/ExpoSQLite/ExpoSQLite.framework/Info.plist /Users/joaquinealdama/Documents/GitHub/Teaneck\ Creek\ Conservancy/ios/Pods/Target\ Support\ Files/ExpoSQLite/ExpoSQLite-Info.plist (in target 'ExpoSQLite' from project 'Pods')
     cd /Users/joaquinealdama/Documents/GitHub/Teaneck\ Creek\ Conservancy/ios/Pods
     builtin-infoPlistUtility /Users/joaquinealdama/Documents/GitHub/Teaneck\ Creek\ Conservancy/ios/Pods/Target\ Support\ Files/ExpoSQLite/ExpoSQLite-Info.plist -producttype com.apple.product-type.framework -expandbuildsettings -format binary -platform iphonesimulator -o /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Products/Debug-iphonesimulator/ExpoSQLite/ExpoSQLite.framework/Info.plist
@@ -4359,9 +4351,13 @@ ProcessInfoPlistFile /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/T
     cd /Users/joaquinealdama/Documents/GitHub/Teaneck\ Creek\ Conservancy/ios/Pods
     builtin-infoPlistUtility /Users/joaquinealdama/Documents/GitHub/Teaneck\ Creek\ Conservancy/ios/Pods/Target\ Support\ Files/ExpoDomWebView/ExpoDomWebView-Info.plist -producttype com.apple.product-type.framework -expandbuildsettings -format binary -platform iphonesimulator -o /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Products/Debug-iphonesimulator/ExpoDomWebView/ExpoDomWebView.framework/Info.plist
 
-ProcessInfoPlistFile /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Products/Debug-iphonesimulator/ExpoAsset/ExpoAsset.framework/Info.plist /Users/joaquinealdama/Documents/GitHub/Teaneck\ Creek\ Conservancy/ios/Pods/Target\ Support\ Files/ExpoAsset/ExpoAsset-Info.plist (in target 'ExpoAsset' from project 'Pods')
+ProcessInfoPlistFile /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Products/Debug-iphonesimulator/ExpoKeepAwake/ExpoKeepAwake.framework/Info.plist /Users/joaquinealdama/Documents/GitHub/Teaneck\ Creek\ Conservancy/ios/Pods/Target\ Support\ Files/ExpoKeepAwake/ExpoKeepAwake-Info.plist (in target 'ExpoKeepAwake' from project 'Pods')
     cd /Users/joaquinealdama/Documents/GitHub/Teaneck\ Creek\ Conservancy/ios/Pods
-    builtin-infoPlistUtility /Users/joaquinealdama/Documents/GitHub/Teaneck\ Creek\ Conservancy/ios/Pods/Target\ Support\ Files/ExpoAsset/ExpoAsset-Info.plist -producttype com.apple.product-type.framework -expandbuildsettings -format binary -platform iphonesimulator -o /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Products/Debug-iphonesimulator/ExpoAsset/ExpoAsset.framework/Info.plist
+    builtin-infoPlistUtility /Users/joaquinealdama/Documents/GitHub/Teaneck\ Creek\ Conservancy/ios/Pods/Target\ Support\ Files/ExpoKeepAwake/ExpoKeepAwake-Info.plist -producttype com.apple.product-type.framework -expandbuildsettings -format binary -platform iphonesimulator -o /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Products/Debug-iphonesimulator/ExpoKeepAwake/ExpoKeepAwake.framework/Info.plist
+
+ProcessInfoPlistFile /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Products/Debug-iphonesimulator/ExpoImagePicker/ExpoImagePicker.framework/Info.plist /Users/joaquinealdama/Documents/GitHub/Teaneck\ Creek\ Conservancy/ios/Pods/Target\ Support\ Files/ExpoImagePicker/ExpoImagePicker-Info.plist (in target 'ExpoImagePicker' from project 'Pods')
+    cd /Users/joaquinealdama/Documents/GitHub/Teaneck\ Creek\ Conservancy/ios/Pods
+    builtin-infoPlistUtility /Users/joaquinealdama/Documents/GitHub/Teaneck\ Creek\ Conservancy/ios/Pods/Target\ Support\ Files/ExpoImagePicker/ExpoImagePicker-Info.plist -producttype com.apple.product-type.framework -expandbuildsettings -format binary -platform iphonesimulator -o /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Products/Debug-iphonesimulator/ExpoImagePicker/ExpoImagePicker.framework/Info.plist
 
 PhaseScriptExecution [CP-User]\ [Expo]\ Switch\ ExpoModulesWorklets\ XCFramework\ for\ build\ configuration /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/Pods.build/Debug-iphonesimulator/ExpoModulesWorklets.build/Script-46EB2E00014530.sh (in target 'ExpoModulesWorklets' from project 'Pods')
     cd /Users/joaquinealdama/Documents/GitHub/Teaneck\ Creek\ Conservancy/ios/Pods
@@ -4912,6 +4908,10 @@ PhaseScriptExecution [CP-User]\ [Expo]\ Switch\ ExpoModulesWorklets\ XCFramework
     export arch\=undefined_arch
     export variant\=normal
     /bin/sh -c /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/Pods.build/Debug-iphonesimulator/ExpoModulesWorklets.build/Script-46EB2E00014530.sh
+
+ProcessInfoPlistFile /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Products/Debug-iphonesimulator/ExpoAsset/ExpoAsset.framework/Info.plist /Users/joaquinealdama/Documents/GitHub/Teaneck\ Creek\ Conservancy/ios/Pods/Target\ Support\ Files/ExpoAsset/ExpoAsset-Info.plist (in target 'ExpoAsset' from project 'Pods')
+    cd /Users/joaquinealdama/Documents/GitHub/Teaneck\ Creek\ Conservancy/ios/Pods
+    builtin-infoPlistUtility /Users/joaquinealdama/Documents/GitHub/Teaneck\ Creek\ Conservancy/ios/Pods/Target\ Support\ Files/ExpoAsset/ExpoAsset-Info.plist -producttype com.apple.product-type.framework -expandbuildsettings -format binary -platform iphonesimulator -o /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Products/Debug-iphonesimulator/ExpoAsset/ExpoAsset.framework/Info.plist
 
 PhaseScriptExecution [CP-User]\ [Expo]\ Switch\ ExpoFont\ XCFramework\ for\ build\ configuration /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/Pods.build/Debug-iphonesimulator/ExpoFont.build/Script-46EB2E000144B0.sh (in target 'ExpoFont' from project 'Pods')
     cd /Users/joaquinealdama/Documents/GitHub/Teaneck\ Creek\ Conservancy/ios/Pods
@@ -6641,262 +6641,6 @@ ProcessInfoPlistFile /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/T
     cd /Users/joaquinealdama/Documents/GitHub/Teaneck\ Creek\ Conservancy/ios/Pods
     builtin-infoPlistUtility /Users/joaquinealdama/Documents/GitHub/Teaneck\ Creek\ Conservancy/ios/Pods/Target\ Support\ Files/EXConstants/EXConstants-Info.plist -producttype com.apple.product-type.framework -expandbuildsettings -format binary -platform iphonesimulator -o /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Products/Debug-iphonesimulator/EXConstants/EXConstants.framework/Info.plist
 
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_float-24I4T2LIN3SOP3E06WHPJQVSR.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_float-24I4T2LIN3SOP3E06WHPJQVSR.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/ptrauth-AIUFTMV8PXX8712USW3SBBKMR.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/ptrauth-AIUFTMV8PXX8712USW3SBBKMR.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/ptrcheck-33L4BA3CTI708FYG112C2F312.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/ptrcheck-33L4BA3CTI708FYG112C2F312.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/ReactNativeHeaders_react-5B8Q80OCAT1A7PCATPOOPDATE.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/ReactNativeHeaders_react-5B8Q80OCAT1A7PCATPOOPDATE.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_stdbool-1DPUV5ACW0MRZT72T3X3MXFZY.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_stdbool-1DPUV5ACW0MRZT72T3X3MXFZY.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/_AvailabilityInternal-6ZU5WBF8V34REISWAONFVT9ZT.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/_AvailabilityInternal-6ZU5WBF8V34REISWAONFVT9ZT.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/RCTDeprecation-VZS6IJ8Q7IVQGKDVRI2TTO1N.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/RCTDeprecation-VZS6IJ8Q7IVQGKDVRI2TTO1N.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_stdarg-75LVQXRXFBSWJ9ANRMKEIK58R.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_stdarg-75LVQXRXFBSWJ9ANRMKEIK58R.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_stddef-5R05D500UCSSCEG549EGPV0JP.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_stddef-5R05D500UCSSCEG549EGPV0JP.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/_DarwinFoundation1-2TU14DDYSS5YVI8Q2SSYPWNP3.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/_DarwinFoundation1-2TU14DDYSS5YVI8Q2SSYPWNP3.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_limits-DK50BX3D58KYXWSJL8Q3KAPKM.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_limits-DK50BX3D58KYXWSJL8Q3KAPKM.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/_DarwinFoundation2-ECT746YDKYJBMTLX6I2ZFSWZ1.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/_DarwinFoundation2-ECT746YDKYJBMTLX6I2ZFSWZ1.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_stdint-H3M1D11UVFD6YUR8NDHMNC57.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_stdint-H3M1D11UVFD6YUR8NDHMNC57.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_tgmath-7IK8W5MQQY6WL491IDZP3FLAP.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_tgmath-7IK8W5MQQY6WL491IDZP3FLAP.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/_DarwinFoundation3-EV2Y4C39WYNEFTVBCAXQ916O4.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/_DarwinFoundation3-EV2Y4C39WYNEFTVBCAXQ916O4.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_intrinsics-58GGNGAOVG0RKW5XCS0RNR8JD.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_intrinsics-58GGNGAOVG0RKW5XCS0RNR8JD.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_stdatomic-509WH7HQW8FR34K4M6LZW6NW4.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_stdatomic-509WH7HQW8FR34K4M6LZW6NW4.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_inttypes-A3VRO5F46Q1B6OK4GVGIDXT57.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/_Builtin_inttypes-A3VRO5F46Q1B6OK4GVGIDXT57.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/Darwin-Z0HSJB2TP95TC71T8AFH8S9W.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/Darwin-Z0HSJB2TP95TC71T8AFH8S9W.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/simd-AW845SB0RMZPL1RRFVF4KX7PS.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/simd-AW845SB0RMZPL1RRFVF4KX7PS.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/ObjectiveC-5X9HBXVKOJQ9BL4FSQF0JIEDI.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/ObjectiveC-5X9HBXVKOJQ9BL4FSQF0JIEDI.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/MachO-ABL99JXU9MLUBT9Q72U8GKYF1.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/MachO-ABL99JXU9MLUBT9Q72U8GKYF1.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/os_object-1C6DV2EQSI4RVVWTI4Q1E96ZM.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/os_object-1C6DV2EQSI4RVVWTI4Q1E96ZM.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/os_workgroup-4TRVWXUQEIWKLRRM4XTZPPG1A.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/os_workgroup-4TRVWXUQEIWKLRRM4XTZPPG1A.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/Dispatch-45WS4SDE9OBKQUNU88D4N6R0G.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/Dispatch-45WS4SDE9OBKQUNU88D4N6R0G.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/XPC-CTK2GAWNWBIJJ8Z4E3I540EAA.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/XPC-CTK2GAWNWBIJJ8Z4E3I540EAA.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/CoreFoundation-6OYWKE0CQ7KG49ZGJJJKXJSV4.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/CoreFoundation-6OYWKE0CQ7KG49ZGJJJKXJSV4.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/dnssd-ADIMX4O2IHEOQ0TEJQOGA6FKG.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/dnssd-ADIMX4O2IHEOQ0TEJQOGA6FKG.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/os-1UR3FARWI0RBZN9SWR1FHAEKL.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/os-1UR3FARWI0RBZN9SWR1FHAEKL.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/CoreGraphics-1SSLML8VERONIMMV2WPNJN30V.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/CoreGraphics-1SSLML8VERONIMMV2WPNJN30V.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/CFNetwork-7FRD4HKZLX5PUC0DX8Y3YMKZE.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/CFNetwork-7FRD4HKZLX5PUC0DX8Y3YMKZE.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/Security-2WZP9ADQDMF3U3KAQBRH1RG2X.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/Security-2WZP9ADQDMF3U3KAQBRH1RG2X.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/CoreAudioTypes-6CS49E6HG7RAN5IJ7XYNOXX1.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/CoreAudioTypes-6CS49E6HG7RAN5IJ7XYNOXX1.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/CoreAudio-1Z3JU483NHTX5T3SL75H1BLFY.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/CoreAudio-1Z3JU483NHTX5T3SL75H1BLFY.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/Foundation-EP0RJYR6YQOYJEJGXSI5NF9P8.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/Foundation-EP0RJYR6YQOYJEJGXSI5NF9P8.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/CoreText-6I92QS5D29CLHYC6LQ1WE45CQ.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/CoreText-6I92QS5D29CLHYC6LQ1WE45CQ.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/ImageIO-DV1WSCFUG02YT8DZUTRBJ512.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/ImageIO-DV1WSCFUG02YT8DZUTRBJ512.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/CoreMIDI-F6777RXWTBJMA9RHYN6LP667.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/CoreMIDI-F6777RXWTBJMA9RHYN6LP667.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/Network-B1L58UOZ7KWQYJ7MSYS7LHIUN.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/Network-B1L58UOZ7KWQYJ7MSYS7LHIUN.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/OpenGLES-AMQRFNMDD6WL8ZTHFLKVSTM10.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/OpenGLES-AMQRFNMDD6WL8ZTHFLKVSTM10.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/UserNotifications-4FV5TK8QTIG2W5GLVNDKJL2IR.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/UserNotifications-4FV5TK8QTIG2W5GLVNDKJL2IR.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/FileProvider-63G17HSQ1GYFVKZGF7D0IQ6KC.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/FileProvider-63G17HSQ1GYFVKZGF7D0IQ6KC.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/yoga-1DR7YP7IMIA01EJ5WEK78R475.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/yoga-1DR7YP7IMIA01EJ5WEK78R475.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/UniformTypeIdentifiers-YDUC16LFU76BS1WD5U1CE0FW.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/UniformTypeIdentifiers-YDUC16LFU76BS1WD5U1CE0FW.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/JavaScriptCore-5S958FAFSPNN2FFG2IYLFH5Y2.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/JavaScriptCore-5S958FAFSPNN2FFG2IYLFH5Y2.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/IOSurface-BPDHLI6WYT96IU3WBVANV1NJC.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/IOSurface-BPDHLI6WYT96IU3WBVANV1NJC.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/UIUtilities-AD3OFRBQLW9JJ3KCDSGAKDNYY.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/UIUtilities-AD3OFRBQLW9JJ3KCDSGAKDNYY.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/Symbols-36GK033UZIH3Z4YCRX8VIHN7D.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/Symbols-36GK033UZIH3Z4YCRX8VIHN7D.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/_LocationEssentials-BIB6E7NO2UTT2KLMWR7A27UV2.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/_LocationEssentials-BIB6E7NO2UTT2KLMWR7A27UV2.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/Metal-CSIVS7NZ70GYOTWP29M1S4G1.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/Metal-CSIVS7NZ70GYOTWP29M1S4G1.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/AVRouting-1SP39ZLIE1TNNX7SUJ2BMQN2Y.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/AVRouting-1SP39ZLIE1TNNX7SUJ2BMQN2Y.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/CoreLocation-4YPO4GY81S0XZYOEEESIX4KSP.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/CoreLocation-4YPO4GY81S0XZYOEEESIX4KSP.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/AudioToolbox-1UAJB4LX3C5ZRMTLBIJNXW4FQ.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/AudioToolbox-1UAJB4LX3C5ZRMTLBIJNXW4FQ.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/CoreMotion-ALY276X8XY4DY3OCCABTD9E7M.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/CoreMotion-ALY276X8XY4DY3OCCABTD9E7M.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/CoreVideo-7FRTU7M8X03YT3F82W24BXL3K.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/CoreVideo-7FRTU7M8X03YT3F82W24BXL3K.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/QuartzCore-18AS4JA34L8M7LDNNCG8JDDUE.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/QuartzCore-18AS4JA34L8M7LDNNCG8JDDUE.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/Accelerate-DISEU8MEHJK44AT1G52XSJ9CD.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/Accelerate-DISEU8MEHJK44AT1G52XSJ9CD.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/CoreMedia-4KQARM1C690TX6IF8AETTQGPH.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/CoreMedia-4KQARM1C690TX6IF8AETTQGPH.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/CoreImage-5SKGNQGLNVW4HFTBH488VBCO8.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/CoreImage-5SKGNQGLNVW4HFTBH488VBCO8.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/UIKit-D5PRL4JP581F4XAYF5ERJSREJ.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/UIKit-D5PRL4JP581F4XAYF5ERJSREJ.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/AVFAudio-9XCI2DQTNREWNF8IV2JP5DWPQ.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/AVFAudio-9XCI2DQTNREWNF8IV2JP5DWPQ.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/VideoToolbox-EA69HLG6ZVSZW6FOK3XZ6Z3J8.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/VideoToolbox-EA69HLG6ZVSZW6FOK3XZ6Z3J8.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/MediaToolbox-EETQM98VY5IRFQ69Q1KXL0DY6.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/MediaToolbox-EETQM98VY5IRFQ69Q1KXL0DY6.scan
-
-PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/AVFoundation-BF6MILNHG0S2BLNIQJ2HDR28V.scan
-    cd /
-    builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/AVFoundation-BF6MILNHG0S2BLNIQJ2HDR28V.scan
-
 PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/React-B44KLP09OFL0BEYUFG1GO054O.scan
     cd /
     builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/React-B44KLP09OFL0BEYUFG1GO054O.scan
@@ -7201,6 +6945,28 @@ CompileC /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekC
       |        ^~~~~~~~~
 1 warning generated.
 
+CompileC /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/Pods.build/Debug-iphonesimulator/Expo.build/Objects-normal/arm64/EXLegacyAppDelegateWrapper.o /Users/joaquinealdama/Documents/GitHub/Teaneck\ Creek\ Conservancy/node_modules/expo/ios/ExpoObjC/AppDelegates/EXLegacyAppDelegateWrapper.m normal arm64 objective-c com.apple.compilers.llvm.clang.1_0.compiler (in target 'Expo' from project 'Pods')
+    cd /Users/joaquinealdama/Documents/GitHub/Teaneck\ Creek\ Conservancy/ios/Pods
+    
+    Using response file: /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/Pods.build/Debug-iphonesimulator/Expo.build/Objects-normal/arm64/e6072d4f65d7061329687fe24e3d63a7-common-args.resp
+    
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -x objective-c -ivfsstatcache /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache -target arm64-apple-ios16.4-simulator -fmessage-length\=0 -fdiagnostics-show-note-include-stack -fmacro-backtrace-limit\=0 -fno-color-diagnostics -fmodules-prune-interval\=86400 -fmodules-prune-after\=345600 -fbuild-session-file\=/Users/joaquinealdama/Library/Developer/Xcode/DerivedData/ModuleCache.noindex/Session.modulevalidation -fmodules-validate-once-per-build-session -Wnon-modular-include-in-framework-module -Werror\=non-modular-include-in-framework-module -Wno-trigraphs -Wno-missing-field-initializers -Wno-missing-prototypes -Werror\=return-type -Wdocumentation -Wunreachable-code -Wno-implicit-atomic-properties -Werror\=deprecated-objc-isa-usage -Wno-objc-interface-ivars -Werror\=objc-root-class -Wno-arc-repeated-use-of-weak -Wimplicit-retain-self -Wduplicate-method-match -Wno-missing-braces -Wparentheses -Wswitch -Wunused-function -Wno-unused-label -Wno-unused-parameter -Wunused-variable -Wunused-value -Wempty-body -Wuninitialized -Wconditional-uninitialized -Wno-unknown-pragmas -Wno-shadow -Wno-four-char-constants -Wno-conversion -Wconstant-conversion -Wint-conversion -Wbool-conversion -Wenum-conversion -Wno-float-conversion -Wnon-literal-null-conversion -Wobjc-literal-conversion -Wshorten-64-to-32 -Wpointer-sign -Wno-newline-eof -Wno-selector -Wno-strict-selector-match -Wundeclared-selector -Wdeprecated-implementations -Wno-implicit-fallthrough -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -fstrict-aliasing -Wprotocol -Wdeprecated-declarations -Wno-sign-conversion -Winfinite-recursion -Wcomma -Wblock-capture-autoreleasing -Wstrict-prototypes -Wno-semicolon-before-method-body -Wunguarded-availability @/Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/Pods.build/Debug-iphonesimulator/Expo.build/Objects-normal/arm64/e6072d4f65d7061329687fe24e3d63a7-common-args.resp -DFOLLY_MOBILE\=1 -DFOLLY_USE_LIBCPP\=1 -DFOLLY_CFG_NO_COROUTINES\=1 -DFOLLY_HAVE_CLOCK_GETTIME\=1 -Wno-comma -Wno-shorten-64-to-32 -include /Users/joaquinealdama/Documents/GitHub/Teaneck\ Creek\ Conservancy/ios/Pods/Target\ Support\ Files/Expo/Expo-prefix.pch -MMD -MT dependencies -MF /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/Pods.build/Debug-iphonesimulator/Expo.build/Objects-normal/arm64/EXLegacyAppDelegateWrapper.d --serialize-diagnostics /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/Pods.build/Debug-iphonesimulator/Expo.build/Objects-normal/arm64/EXLegacyAppDelegateWrapper.dia -c /Users/joaquinealdama/Documents/GitHub/Teaneck\ Creek\ Conservancy/node_modules/expo/ios/ExpoObjC/AppDelegates/EXLegacyAppDelegateWrapper.m -o /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/Pods.build/Debug-iphonesimulator/Expo.build/Objects-normal/arm64/EXLegacyAppDelegateWrapper.o
+/Users/joaquinealdama/Documents/GitHub/Teaneck Creek Conservancy/node_modules/expo/ios/ExpoObjC/AppDelegates/EXLegacyAppDelegateWrapper.m:78:1: warning: implementing deprecated method [-Wdeprecated-implementations]
+   78 | - (void)application:(UIApplication *)application performFetchWithCompletionHandler:(void (^)(UIBackgroundFetchResult))completionHandler
+      | ^
+In module 'UIKit' imported from /Users/joaquinealdama/Documents/GitHub/Teaneck Creek Conservancy/ios/Pods/Target Support Files/Expo/Expo-prefix.pch:2:
+/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/System/Library/Frameworks/UIKit.framework/Headers/UIApplication.h:449:1: note: method 'application:performFetchWithCompletionHandler:' declared here
+  449 | - (void)application:(UIApplication *)application performFetchWithCompletionHandler:(void (^)(UIBackgroundFetchResult result))completionHandler NS_SWIFT_DISABLE_ASYNC API_DEPRECATED("Use a BGAppRefreshTask in the BackgroundTasks framework instead", ios(7.0, 13.0), tvos(11.0, 13.0)) API_UNAVAILABLE(visionos, watchos);
+      | ^
+/Users/joaquinealdama/Documents/GitHub/Teaneck Creek Conservancy/node_modules/expo/ios/ExpoObjC/AppDelegates/EXLegacyAppDelegateWrapper.m:106:22: warning: 'application:performFetchWithCompletionHandler:' is deprecated: first deprecated in iOS 13.0 - Use a BGAppRefreshTask in the BackgroundTasks framework instead [-Wdeprecated-declarations]
+  106 |       [subcontractor application:application performFetchWithCompletionHandler:handler];
+      |                      ^
+In module 'UIKit' imported from /Users/joaquinealdama/Documents/GitHub/Teaneck Creek Conservancy/ios/Pods/Target Support Files/Expo/Expo-prefix.pch:2:
+/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/System/Library/Frameworks/UIKit.framework/Headers/UIApplication.h:449:1: note: 'application:performFetchWithCompletionHandler:' has been explicitly marked deprecated here
+  449 | - (void)application:(UIApplication *)application performFetchWithCompletionHandler:(void (^)(UIBackgroundFetchResult result))completionHandler NS_SWIFT_DISABLE_ASYNC API_DEPRECATED("Use a BGAppRefreshTask in the BackgroundTasks framework instead", ios(7.0, 13.0), tvos(11.0, 13.0)) API_UNAVAILABLE(visionos, watchos);
+      | ^
+2 warnings generated.
+
 PrecompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/React_RCTAppDelegate-95U1QLC1GHTSOQ99QPQADE72X.scan
     cd /
     builtin-precompileModule /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules/React_RCTAppDelegate-95U1QLC1GHTSOQ99QPQADE72X.scan
@@ -7223,28 +6989,6 @@ In module '_DarwinFoundation1' imported from /Applications/Xcode.app/Contents/De
   227 |         #define __deprecated_msg(_msg) __attribute__((__deprecated__(_msg)))
       |                                                       ^
 1 warning generated.
-
-CompileC /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/Pods.build/Debug-iphonesimulator/Expo.build/Objects-normal/arm64/EXLegacyAppDelegateWrapper.o /Users/joaquinealdama/Documents/GitHub/Teaneck\ Creek\ Conservancy/node_modules/expo/ios/ExpoObjC/AppDelegates/EXLegacyAppDelegateWrapper.m normal arm64 objective-c com.apple.compilers.llvm.clang.1_0.compiler (in target 'Expo' from project 'Pods')
-    cd /Users/joaquinealdama/Documents/GitHub/Teaneck\ Creek\ Conservancy/ios/Pods
-    
-    Using response file: /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/Pods.build/Debug-iphonesimulator/Expo.build/Objects-normal/arm64/e6072d4f65d7061329687fe24e3d63a7-common-args.resp
-    
-    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -x objective-c -ivfsstatcache /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/SDKStatCaches.noindex/iphonesimulator27.2-24B8118-cc78df9d8a9de6526dea716b1c70fd8e.sdkstatcache -target arm64-apple-ios16.4-simulator -fmessage-length\=0 -fdiagnostics-show-note-include-stack -fmacro-backtrace-limit\=0 -fno-color-diagnostics -fmodules-prune-interval\=86400 -fmodules-prune-after\=345600 -fbuild-session-file\=/Users/joaquinealdama/Library/Developer/Xcode/DerivedData/ModuleCache.noindex/Session.modulevalidation -fmodules-validate-once-per-build-session -Wnon-modular-include-in-framework-module -Werror\=non-modular-include-in-framework-module -Wno-trigraphs -Wno-missing-field-initializers -Wno-missing-prototypes -Werror\=return-type -Wdocumentation -Wunreachable-code -Wno-implicit-atomic-properties -Werror\=deprecated-objc-isa-usage -Wno-objc-interface-ivars -Werror\=objc-root-class -Wno-arc-repeated-use-of-weak -Wimplicit-retain-self -Wduplicate-method-match -Wno-missing-braces -Wparentheses -Wswitch -Wunused-function -Wno-unused-label -Wno-unused-parameter -Wunused-variable -Wunused-value -Wempty-body -Wuninitialized -Wconditional-uninitialized -Wno-unknown-pragmas -Wno-shadow -Wno-four-char-constants -Wno-conversion -Wconstant-conversion -Wint-conversion -Wbool-conversion -Wenum-conversion -Wno-float-conversion -Wnon-literal-null-conversion -Wobjc-literal-conversion -Wshorten-64-to-32 -Wpointer-sign -Wno-newline-eof -Wno-selector -Wno-strict-selector-match -Wundeclared-selector -Wdeprecated-implementations -Wno-implicit-fallthrough -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk -fstrict-aliasing -Wprotocol -Wdeprecated-declarations -Wno-sign-conversion -Winfinite-recursion -Wcomma -Wblock-capture-autoreleasing -Wstrict-prototypes -Wno-semicolon-before-method-body -Wunguarded-availability @/Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/Pods.build/Debug-iphonesimulator/Expo.build/Objects-normal/arm64/e6072d4f65d7061329687fe24e3d63a7-common-args.resp -DFOLLY_MOBILE\=1 -DFOLLY_USE_LIBCPP\=1 -DFOLLY_CFG_NO_COROUTINES\=1 -DFOLLY_HAVE_CLOCK_GETTIME\=1 -Wno-comma -Wno-shorten-64-to-32 -include /Users/joaquinealdama/Documents/GitHub/Teaneck\ Creek\ Conservancy/ios/Pods/Target\ Support\ Files/Expo/Expo-prefix.pch -MMD -MT dependencies -MF /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/Pods.build/Debug-iphonesimulator/Expo.build/Objects-normal/arm64/EXLegacyAppDelegateWrapper.d --serialize-diagnostics /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/Pods.build/Debug-iphonesimulator/Expo.build/Objects-normal/arm64/EXLegacyAppDelegateWrapper.dia -c /Users/joaquinealdama/Documents/GitHub/Teaneck\ Creek\ Conservancy/node_modules/expo/ios/ExpoObjC/AppDelegates/EXLegacyAppDelegateWrapper.m -o /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/Pods.build/Debug-iphonesimulator/Expo.build/Objects-normal/arm64/EXLegacyAppDelegateWrapper.o
-/Users/joaquinealdama/Documents/GitHub/Teaneck Creek Conservancy/node_modules/expo/ios/ExpoObjC/AppDelegates/EXLegacyAppDelegateWrapper.m:78:1: warning: implementing deprecated method [-Wdeprecated-implementations]
-   78 | - (void)application:(UIApplication *)application performFetchWithCompletionHandler:(void (^)(UIBackgroundFetchResult))completionHandler
-      | ^
-In module 'UIKit' imported from /Users/joaquinealdama/Documents/GitHub/Teaneck Creek Conservancy/ios/Pods/Target Support Files/Expo/Expo-prefix.pch:2:
-/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/System/Library/Frameworks/UIKit.framework/Headers/UIApplication.h:449:1: note: method 'application:performFetchWithCompletionHandler:' declared here
-  449 | - (void)application:(UIApplication *)application performFetchWithCompletionHandler:(void (^)(UIBackgroundFetchResult result))completionHandler NS_SWIFT_DISABLE_ASYNC API_DEPRECATED("Use a BGAppRefreshTask in the BackgroundTasks framework instead", ios(7.0, 13.0), tvos(11.0, 13.0)) API_UNAVAILABLE(visionos, watchos);
-      | ^
-/Users/joaquinealdama/Documents/GitHub/Teaneck Creek Conservancy/node_modules/expo/ios/ExpoObjC/AppDelegates/EXLegacyAppDelegateWrapper.m:106:22: warning: 'application:performFetchWithCompletionHandler:' is deprecated: first deprecated in iOS 13.0 - Use a BGAppRefreshTask in the BackgroundTasks framework instead [-Wdeprecated-declarations]
-  106 |       [subcontractor application:application performFetchWithCompletionHandler:handler];
-      |                      ^
-In module 'UIKit' imported from /Users/joaquinealdama/Documents/GitHub/Teaneck Creek Conservancy/ios/Pods/Target Support Files/Expo/Expo-prefix.pch:2:
-/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk/System/Library/Frameworks/UIKit.framework/Headers/UIApplication.h:449:1: note: 'application:performFetchWithCompletionHandler:' has been explicitly marked deprecated here
-  449 | - (void)application:(UIApplication *)application performFetchWithCompletionHandler:(void (^)(UIBackgroundFetchResult result))completionHandler NS_SWIFT_DISABLE_ASYNC API_DEPRECATED("Use a BGAppRefreshTask in the BackgroundTasks framework instead", ios(7.0, 13.0), tvos(11.0, 13.0)) API_UNAVAILABLE(visionos, watchos);
-      | ^
-2 warnings generated.
 
 CompileC /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/Pods.build/Debug-iphonesimulator/Expo.build/Objects-normal/arm64/EXAppDelegatesLoader.o /Users/joaquinealdama/Documents/GitHub/Teaneck\ Creek\ Conservancy/node_modules/expo/ios/ExpoLoader/EXAppDelegatesLoader.m normal arm64 objective-c com.apple.compilers.llvm.clang.1_0.compiler (in target 'Expo' from project 'Pods')
     cd /Users/joaquinealdama/Documents/GitHub/Teaneck\ Creek\ Conservancy/ios/Pods
@@ -7277,15 +7021,15 @@ Libtool /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekCo
 ExtractAppIntentsMetadata (in target 'Expo' from project 'Pods')
     cd /Users/joaquinealdama/Documents/GitHub/Teaneck\ Creek\ Conservancy/ios/Pods
     /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --module-name Expo --sdk-root /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk --xcode-version 27B52 --platform-family iOS --deployment-target 16.4 --bundle-identifier org.cocoapods.Expo --output /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Products/Debug-iphonesimulator/Expo/Expo.appintents --target-triple arm64-apple-ios16.4-simulator --binary-file /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Products/Debug-iphonesimulator/Expo/libExpo.a --dependency-file /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/Pods.build/Debug-iphonesimulator/Expo.build/Objects-normal/arm64/Expo_libtool_dependency_info.dat --stringsdata-file /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/Pods.build/Debug-iphonesimulator/Expo.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/Pods.build/Debug-iphonesimulator/Expo.build/Objects-normal/arm64/Expo.SwiftFileList --metadata-file-list /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/Pods.build/Debug-iphonesimulator/Expo.build/Expo.DependencyMetadataFileList --static-metadata-file-list /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/Pods.build/Debug-iphonesimulator/Expo.build/Expo.DependencyStaticMetadataFileList --swift-const-vals-list /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/Pods.build/Debug-iphonesimulator/Expo.build/Objects-normal/arm64/Expo.SwiftConstValuesFileList --force --compile-time-extraction --deployment-aware-processing --no-app-shortcuts-localization
-2026-12-04 10:33:33.490 appintentsmetadataprocessor[70326:4690003] Starting App Intents metadata extraction
-2026-12-04 10:33:33.556 appintentsmetadataprocessor[70326:4690003] Extracted no relevant App Intents symbols, skipping writing output
+2026-12-04 10:36:42.274 appintentsmetadataprocessor[72698:4699959] Starting App Intents metadata extraction
+2026-12-04 10:36:42.340 appintentsmetadataprocessor[72698:4699959] Extracted no relevant App Intents symbols, skipping writing output
 
 ProcessInfoPlistFile /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Products/Debug-iphonesimulator/Pods_TeaneckCreekConservancy.framework/Info.plist /Users/joaquinealdama/Documents/GitHub/Teaneck\ Creek\ Conservancy/ios/Pods/Target\ Support\ Files/Pods-TeaneckCreekConservancy/Pods-TeaneckCreekConservancy-Info.plist (in target 'Pods-TeaneckCreekConservancy' from project 'Pods')
     cd /Users/joaquinealdama/Documents/GitHub/Teaneck\ Creek\ Conservancy/ios/Pods
     builtin-infoPlistUtility /Users/joaquinealdama/Documents/GitHub/Teaneck\ Creek\ Conservancy/ios/Pods/Target\ Support\ Files/Pods-TeaneckCreekConservancy/Pods-TeaneckCreekConservancy-Info.plist -producttype com.apple.product-type.framework -expandbuildsettings -format binary -platform iphonesimulator -o /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Products/Debug-iphonesimulator/Pods_TeaneckCreekConservancy.framework/Info.plist
 
-note: Run script build phase '[MapLibre React Native] Remove MapLibre.xcframework-ios.signature' will be run during every build because the option to run the script phase "Based on dependency analysis" is unchecked. (in target 'TeaneckCreekConservancy' from project 'TeaneckCreekConservancy')
 note: Run script build phase '[Expo] Configure project' will be run during every build because the option to run the script phase "Based on dependency analysis" is unchecked. (in target 'TeaneckCreekConservancy' from project 'TeaneckCreekConservancy')
+note: Run script build phase '[MapLibre React Native] Remove MapLibre.xcframework-ios.signature' will be run during every build because the option to run the script phase "Based on dependency analysis" is unchecked. (in target 'TeaneckCreekConservancy' from project 'TeaneckCreekConservancy')
 note: Run script build phase 'Bundle React Native code and images' will be run during every build because the option to run the script phase "Based on dependency analysis" is unchecked. (in target 'TeaneckCreekConservancy' from project 'TeaneckCreekConservancy')
 PhaseScriptExecution [Expo]\ Configure\ project /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/TeaneckCreekConservancy.build/Debug-iphonesimulator/TeaneckCreekConservancy.build/Script-9886FF33DBDB37CF8A6F22F5.sh (in target 'TeaneckCreekConservancy' from project 'TeaneckCreekConservancy')
     cd /Users/joaquinealdama/Documents/GitHub/Teaneck\ Creek\ Conservancy/ios
@@ -9229,8 +8973,8 @@ CopySwiftLibs /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckC
 ExtractAppIntentsMetadata (in target 'TeaneckCreekConservancy' from project 'TeaneckCreekConservancy')
     cd /Users/joaquinealdama/Documents/GitHub/Teaneck\ Creek\ Conservancy/ios
     /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --module-name TeaneckCreekConservancy --sdk-root /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk --xcode-version 27B52 --platform-family iOS --deployment-target 16.4 --bundle-identifier com.tcc.teaneckcreekconservancy --output /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Products/Debug-iphonesimulator/TeaneckCreekConservancy.app --target-triple arm64-apple-ios16.4-simulator --binary-file /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Products/Debug-iphonesimulator/TeaneckCreekConservancy.app/TeaneckCreekConservancy --dependency-file /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/TeaneckCreekConservancy.build/Debug-iphonesimulator/TeaneckCreekConservancy.build/Objects-normal/arm64/TeaneckCreekConservancy_dependency_info.dat --stringsdata-file /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/TeaneckCreekConservancy.build/Debug-iphonesimulator/TeaneckCreekConservancy.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/TeaneckCreekConservancy.build/Debug-iphonesimulator/TeaneckCreekConservancy.build/Objects-normal/arm64/TeaneckCreekConservancy.SwiftFileList --metadata-file-list /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/TeaneckCreekConservancy.build/Debug-iphonesimulator/TeaneckCreekConservancy.build/TeaneckCreekConservancy.DependencyMetadataFileList --static-metadata-file-list /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/TeaneckCreekConservancy.build/Debug-iphonesimulator/TeaneckCreekConservancy.build/TeaneckCreekConservancy.DependencyStaticMetadataFileList --swift-const-vals-list /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/TeaneckCreekConservancy.build/Debug-iphonesimulator/TeaneckCreekConservancy.build/Objects-normal/arm64/TeaneckCreekConservancy.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --no-app-shortcuts-localization
-2026-12-04 10:33:34.391 appintentsmetadataprocessor[70366:4690185] Starting App Intents metadata extraction
-2026-12-04 10:33:34.438 appintentsmetadataprocessor[70366:4690185] Extracted no relevant App Intents symbols, skipping writing output
+2026-12-04 10:36:43.075 appintentsmetadataprocessor[72734:4700118] Starting App Intents metadata extraction
+2026-12-04 10:36:43.124 appintentsmetadataprocessor[72734:4700118] Extracted no relevant App Intents symbols, skipping writing output
 
 CodeSign /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Products/Debug-iphonesimulator/TeaneckCreekConservancy.app/TeaneckCreekConservancy.debug.dylib (in target 'TeaneckCreekConservancy' from project 'TeaneckCreekConservancy')
     cd /Users/joaquinealdama/Documents/GitHub/Teaneck\ Creek\ Conservancy/ios
@@ -9258,11 +9002,11 @@ Validate /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekC
     cd /Users/joaquinealdama/Documents/GitHub/Teaneck\ Creek\ Conservancy/ios
     builtin-validationUtility /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Products/Debug-iphonesimulator/TeaneckCreekConservancy.app -shallow-bundle -infoplist-subpath Info.plist
 
+PruneExplicitPrecompiledModules /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules
+
 PruneExplicitPrecompiledModules /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
 
 PruneExplicitPrecompiledModules /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/TeaneckCreekConservancy-boixailhthcwxthjobzcgepnxdto/Build/Intermediates.noindex/ExplicitPrecompiledModules
-
-PruneExplicitPrecompiledModules /Users/joaquinealdama/Library/Developer/Xcode/DerivedData/SDKExplicitPrecompiledModules
 
 note: Run script build phase '[CP-User] [Hermes] Replace Hermes for the right configuration, if needed' will be run during every build because the option to run the script phase "Based on dependency analysis" is unchecked. (in target 'hermes-engine' from project 'Pods')
 note: Run script build phase '[CP-User] [RNDeps] Replace React Native Dependencies for the right configuration, if needed' will be run during every build because the option to run the script phase "Based on dependency analysis" is unchecked. (in target 'ReactNativeDependencies' from project 'Pods')

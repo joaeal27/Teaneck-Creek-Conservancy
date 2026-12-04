@@ -891,6 +891,7 @@ export default function App() {
                     estimatedTime: '35 min',
                     path: 'Mostly flat, with gentle slopes.',
                     image: require('./assets/teaneck-creek-forest.jpg'),
+                    imageCredit: 'Trail scenery · Unsplash',
                     sightings: 'Wood ducks, red-winged blackbirds, and turtles',
                   },
                   {
@@ -900,7 +901,8 @@ export default function App() {
                     elevationGain: '65 ft',
                     estimatedTime: '1 hr 15 min',
                     path: 'Rolling terrain with a gradual uphill ridge section.',
-                    image: require('./assets/teaneck-creek-forest.jpg'),
+                    image: require('./assets/forest-ridge-trail.jpg'),
+                    imageCredit: 'Photo: Sanzzu · Wikimedia Commons · CC BY-SA 4.0',
                     sightings: 'Woodpeckers, deer, and seasonal wildflowers',
                   },
                   {
@@ -910,7 +912,8 @@ export default function App() {
                     elevationGain: '10 ft',
                     estimatedTime: '25 min',
                     path: 'Flat boardwalk with a short, level approach.',
-                    image: require('./assets/teaneck-creek-forest.jpg'),
+                    image: require('./assets/wetland-boardwalk.jpg'),
+                    imageCredit: 'Photo: Alpsdake · Wikimedia Commons · CC BY-SA 4.0',
                     sightings: 'Herons, frogs, dragonflies, and marsh birds',
                   },
                 ].map((trail) => (
@@ -1051,7 +1054,7 @@ export default function App() {
                     </Text>
                   </View>
                   <Text style={styles.trailDetailImageCaption}>
-                    Trail scenery · Unsplash
+                    {selectedRecommendedTrail.imageCredit}
                   </Text>
                   <View style={styles.trailModalDivider} />
                   <View style={styles.trailDetailRow}>
