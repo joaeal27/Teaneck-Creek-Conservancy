@@ -136,6 +136,53 @@ function TrailMap({
   );
 }
 
+function TabIcon({ page, active }) {
+  const color = active ? '#286343' : '#53665A';
+
+  if (page === 'Home') {
+    return (
+      <View accessibilityElementsHidden style={styles.tabIcon}>
+        <View style={[styles.homeRoofLeft, { backgroundColor: color }]} />
+        <View style={[styles.homeRoofRight, { backgroundColor: color }]} />
+        <View style={[styles.homeBody, { borderColor: color }]}>
+          <View style={[styles.homeDoor, { backgroundColor: color }]} />
+        </View>
+      </View>
+    );
+  }
+
+  if (page === 'Map') {
+    return (
+      <View accessibilityElementsHidden style={[styles.tabIcon, styles.mapIcon]}>
+        <View style={[styles.mapFold, { borderColor: color }]}>
+          <View style={[styles.mapFoldLine, { backgroundColor: color }]} />
+          <View style={[styles.mapFoldLine, { backgroundColor: color }]} />
+        </View>
+      </View>
+    );
+  }
+
+  if (page === 'AI') {
+    return (
+      <View
+        accessibilityElementsHidden
+        style={[styles.tabIconBadge, { borderColor: color }]}
+      >
+        <Text style={[styles.tabIconBadgeText, { color }]}>AI</Text>
+      </View>
+    );
+  }
+
+  return (
+    <View
+      accessibilityElementsHidden
+      style={[styles.tabIconBadge, styles.questionIconBadge, { borderColor: color }]}
+    >
+      <Text style={[styles.questionIconText, { color }]}>?</Text>
+    </View>
+  );
+}
+
 function MapPinBuilder({
   draftCoordinate,
   pinTitle,
@@ -843,6 +890,7 @@ export default function App() {
                     elevationGain: '20 ft',
                     estimatedTime: '35 min',
                     path: 'Mostly flat, with gentle slopes.',
+                    image: require('./assets/teaneck-creek-forest.jpg'),
                     sightings: 'Wood ducks, red-winged blackbirds, and turtles',
                   },
                   {
@@ -852,6 +900,7 @@ export default function App() {
                     elevationGain: '65 ft',
                     estimatedTime: '1 hr 15 min',
                     path: 'Rolling terrain with a gradual uphill ridge section.',
+                    image: require('./assets/teaneck-creek-forest.jpg'),
                     sightings: 'Woodpeckers, deer, and seasonal wildflowers',
                   },
                   {
@@ -861,6 +910,7 @@ export default function App() {
                     elevationGain: '10 ft',
                     estimatedTime: '25 min',
                     path: 'Flat boardwalk with a short, level approach.',
+                    image: require('./assets/teaneck-creek-forest.jpg'),
                     sightings: 'Herons, frogs, dragonflies, and marsh birds',
                   },
                 ].map((trail) => (
@@ -939,6 +989,7 @@ export default function App() {
           {pages.map((page) => (
             <Pressable
               accessibilityRole="tab"
+              accessibilityLabel={page}
               accessibilityState={{ selected: activePage === page }}
               key={page}
               onPress={() => setActivePage(page)}
@@ -947,6 +998,7 @@ export default function App() {
                 activePage === page && styles.activeTabButton,
               ]}
             >
+              <TabIcon active={activePage === page} page={page} />
               <Text
                 style={[
                   styles.tabText,
@@ -960,66 +1012,77 @@ export default function App() {
         </View>
       </KeyboardAvoidingView>
       <Modal
-        animationType="fade"
+        animationType="slide"
         onRequestClose={() => setSelectedRecommendedTrail(null)}
-        transparent
+        presentationStyle="fullScreen"
         visible={selectedRecommendedTrail !== null}
       >
-        <View style={styles.trailModalBackdrop}>
-          <Pressable
-            accessibilityLabel="Close trail details"
-            accessibilityRole="button"
-            onPress={() => setSelectedRecommendedTrail(null)}
-            style={styles.trailModalDismissArea}
-          />
+        <SafeAreaView style={styles.trailDetailScreen}>
           {selectedRecommendedTrail ? (
-            <View
-              accessibilityViewIsModal
-              style={styles.trailModal}
-            >
-              <View style={styles.trailModalHeader}>
-                <Text style={styles.trailModalTitle}>
-                  {selectedRecommendedTrail.name}
-                </Text>
-                <Text style={styles.trailModalDifficulty}>
-                  {selectedRecommendedTrail.difficulty}
-                </Text>
+            <>
+              <View style={styles.trailDetailNavigation}>
+                <Pressable
+                  accessibilityLabel="Close trail details"
+                  accessibilityRole="button"
+                  onPress={() => setSelectedRecommendedTrail(null)}
+                  style={styles.trailDetailBackButton}
+                >
+                  <Text style={styles.trailDetailBackText}>‹  Back</Text>
+                </Pressable>
+                <Text style={styles.trailDetailNavigationTitle}>Trail details</Text>
+                <View style={styles.trailDetailNavigationSpacer} />
               </View>
-              <View style={styles.trailModalDivider} />
-              <View style={styles.trailDetailRow}>
-                <Text style={styles.trailDetailLabel}>Distance</Text>
-                <Text style={styles.trailDetailValue}>
-                  {selectedRecommendedTrail.length}
-                </Text>
-              </View>
-              <View style={styles.trailDetailRow}>
-                <Text style={styles.trailDetailLabel}>Elevation gain</Text>
-                <Text style={styles.trailDetailValue}>
-                  {selectedRecommendedTrail.elevationGain}
-                </Text>
-              </View>
-              <View style={styles.trailDetailRow}>
-                <Text style={styles.trailDetailLabel}>Estimated time</Text>
-                <Text style={styles.trailDetailValue}>
-                  {selectedRecommendedTrail.estimatedTime}
-                </Text>
-              </View>
-              <View style={styles.trailPathDetail}>
-                <Text style={styles.trailDetailLabel}>Path</Text>
-                <Text style={styles.trailDetailValue}>
-                  {selectedRecommendedTrail.path}
-                </Text>
-              </View>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => setSelectedRecommendedTrail(null)}
-                style={styles.trailModalCloseButton}
+              <ScrollView
+                contentContainerStyle={styles.trailDetailScrollContent}
+                showsVerticalScrollIndicator={false}
               >
-                <Text style={styles.trailModalCloseButtonText}>Close</Text>
-              </Pressable>
-            </View>
+                <Image
+                  accessibilityLabel={`Stock trail scenery for ${selectedRecommendedTrail.name}`}
+                  source={selectedRecommendedTrail.image}
+                  style={styles.trailDetailHeroImage}
+                />
+                <View style={styles.trailDetailContent}>
+                  <View style={styles.trailModalHeader}>
+                    <Text style={styles.trailModalTitle}>
+                      {selectedRecommendedTrail.name}
+                    </Text>
+                    <Text style={styles.trailModalDifficulty}>
+                      {selectedRecommendedTrail.difficulty}
+                    </Text>
+                  </View>
+                  <Text style={styles.trailDetailImageCaption}>
+                    Trail scenery · Unsplash
+                  </Text>
+                  <View style={styles.trailModalDivider} />
+                  <View style={styles.trailDetailRow}>
+                    <Text style={styles.trailDetailLabel}>Distance</Text>
+                    <Text style={styles.trailDetailValue}>
+                      {selectedRecommendedTrail.length}
+                    </Text>
+                  </View>
+                  <View style={styles.trailDetailRow}>
+                    <Text style={styles.trailDetailLabel}>Elevation gain</Text>
+                    <Text style={styles.trailDetailValue}>
+                      {selectedRecommendedTrail.elevationGain}
+                    </Text>
+                  </View>
+                  <View style={styles.trailDetailRow}>
+                    <Text style={styles.trailDetailLabel}>Estimated time</Text>
+                    <Text style={styles.trailDetailValue}>
+                      {selectedRecommendedTrail.estimatedTime}
+                    </Text>
+                  </View>
+                  <View style={styles.trailPathDetail}>
+                    <Text style={styles.trailDetailLabel}>Path</Text>
+                    <Text style={styles.trailPathValue}>
+                      {selectedRecommendedTrail.path}
+                    </Text>
+                  </View>
+                </View>
+              </ScrollView>
+            </>
           ) : null}
-        </View>
+        </SafeAreaView>
       </Modal>
     </SafeAreaView>
   );
@@ -1255,28 +1318,51 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
   },
-  trailModalBackdrop: {
-    alignItems: 'center',
-    backgroundColor: 'rgba(24, 59, 42, 0.45)',
+  trailDetailScreen: {
+    backgroundColor: '#F4F7F1',
     flex: 1,
-    justifyContent: 'center',
-    padding: 24,
   },
-  trailModalDismissArea: {
-    ...StyleSheet.absoluteFillObject,
-  },
-  trailModal: {
+  trailDetailNavigation: {
+    alignItems: 'center',
     backgroundColor: '#FFFFFF',
-    borderColor: '#D5DED5',
-    borderRadius: 14,
-    borderWidth: 1,
-    elevation: 8,
-    maxWidth: 420,
-    padding: 22,
-    shadowColor: '#183B2A',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 10,
+    borderBottomColor: '#D5DED5',
+    borderBottomWidth: 1,
+    flexDirection: 'row',
+    minHeight: 54,
+    paddingHorizontal: 16,
+  },
+  trailDetailBackButton: {
+    justifyContent: 'center',
+    minHeight: 44,
+    width: 76,
+  },
+  trailDetailBackText: {
+    color: '#286343',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  trailDetailNavigationTitle: {
+    color: '#183B2A',
+    flex: 1,
+    fontSize: 16,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  trailDetailNavigationSpacer: {
+    width: 76,
+  },
+  trailDetailScrollContent: {
+    paddingBottom: 32,
+  },
+  trailDetailHeroImage: {
+    height: 250,
+    resizeMode: 'cover',
+    width: '100%',
+  },
+  trailDetailContent: {
+    alignSelf: 'center',
+    maxWidth: 560,
+    padding: 24,
     width: '100%',
   },
   trailModalHeader: {
@@ -1325,24 +1411,21 @@ const styles = StyleSheet.create({
     marginLeft: 12,
     textAlign: 'right',
   },
+  trailDetailImageCaption: {
+    color: '#53665A',
+    fontSize: 12,
+    marginTop: 8,
+  },
   trailPathDetail: {
     borderTopColor: '#E5EBE4',
     borderTopWidth: 1,
     gap: 6,
     paddingTop: 14,
   },
-  trailModalCloseButton: {
-    alignItems: 'center',
-    backgroundColor: '#286343',
-    borderRadius: 10,
-    justifyContent: 'center',
-    marginTop: 20,
-    minHeight: 48,
-  },
-  trailModalCloseButtonText: {
-    color: '#FFFFFF',
+  trailPathValue: {
+    color: '#183B2A',
     fontSize: 15,
-    fontWeight: '700',
+    lineHeight: 22,
   },
   cardTitle: {
     color: '#183B2A',
@@ -1365,6 +1448,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     minHeight: 64,
+    paddingVertical: 6,
   },
   activeTabButton: {
     borderTopColor: '#286343',
@@ -1377,6 +1461,89 @@ const styles = StyleSheet.create({
   },
   activeTabText: {
     color: '#286343',
+  },
+  tabIcon: {
+    height: 24,
+    marginBottom: 3,
+    position: 'relative',
+    width: 24,
+  },
+  homeRoofLeft: {
+    borderRadius: 2,
+    height: 3,
+    left: 3,
+    position: 'absolute',
+    top: 7,
+    transform: [{ rotate: '-45deg' }],
+    width: 13,
+  },
+  homeRoofRight: {
+    borderRadius: 2,
+    height: 3,
+    position: 'absolute',
+    right: 3,
+    top: 7,
+    transform: [{ rotate: '45deg' }],
+    width: 13,
+  },
+  homeBody: {
+    borderBottomWidth: 2,
+    borderLeftWidth: 2,
+    borderRightWidth: 2,
+    borderTopWidth: 0,
+    bottom: 1,
+    height: 12,
+    left: 5,
+    position: 'absolute',
+    width: 14,
+  },
+  homeDoor: {
+    bottom: 0,
+    height: 7,
+    left: 4,
+    position: 'absolute',
+    width: 2,
+  },
+  mapIcon: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  mapFold: {
+    alignItems: 'center',
+    borderRadius: 3,
+    borderWidth: 2,
+    flexDirection: 'row',
+    height: 18,
+    justifyContent: 'space-evenly',
+    width: 23,
+  },
+  mapFoldLine: {
+    height: 14,
+    width: 2,
+  },
+  tabIconBadge: {
+    alignItems: 'center',
+    borderRadius: 6,
+    borderWidth: 1.5,
+    height: 23,
+    justifyContent: 'center',
+    marginBottom: 4,
+    width: 29,
+  },
+  tabIconBadgeText: {
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 0.3,
+  },
+  questionIconBadge: {
+    borderRadius: 12,
+    height: 23,
+    width: 23,
+  },
+  questionIconText: {
+    fontSize: 15,
+    fontWeight: '700',
+    lineHeight: 19,
   },
   label: {
     color: '#263D30',
