@@ -7,6 +7,7 @@ import {
   ActivityIndicator,
   Image,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   Pressable,
   SafeAreaView,
@@ -395,6 +396,7 @@ export default function App() {
   const [selectedMapPin, setSelectedMapPin] = useState(null);
   const [mapPinError, setMapPinError] = useState('');
   const [isSavingMapPin, setIsSavingMapPin] = useState(false);
+  const [selectedRecommendedTrail, setSelectedRecommendedTrail] = useState(null);
   const [activePage, setActivePage] = useState('Home');
   const [feedbackText, setFeedbackText] = useState('');
   const [feedbackStatus, setFeedbackStatus] = useState('');
@@ -838,18 +840,27 @@ export default function App() {
                     name: 'Creekside Loop',
                     length: '1.2 miles',
                     difficulty: 'Easy',
+                    elevationGain: '20 ft',
+                    estimatedTime: '35 min',
+                    path: 'Mostly flat, with gentle slopes.',
                     sightings: 'Wood ducks, red-winged blackbirds, and turtles',
                   },
                   {
                     name: 'Forest Ridge Trail',
                     length: '2.4 miles',
                     difficulty: 'Moderate',
+                    elevationGain: '65 ft',
+                    estimatedTime: '1 hr 15 min',
+                    path: 'Rolling terrain with a gradual uphill ridge section.',
                     sightings: 'Woodpeckers, deer, and seasonal wildflowers',
                   },
                   {
                     name: 'Wetland Boardwalk',
                     length: '0.8 miles',
                     difficulty: 'Easy',
+                    elevationGain: '10 ft',
+                    estimatedTime: '25 min',
+                    path: 'Flat boardwalk with a short, level approach.',
                     sightings: 'Herons, frogs, dragonflies, and marsh birds',
                   },
                 ].map((trail) => (
@@ -861,6 +872,14 @@ export default function App() {
                     <Text style={styles.trailDescription}>
                       Expected sightings: {trail.sightings}
                     </Text>
+                    <Pressable
+                      accessibilityLabel={`View details for ${trail.name}`}
+                      accessibilityRole="button"
+                      onPress={() => setSelectedRecommendedTrail(trail)}
+                      style={styles.trailViewButton}
+                    >
+                      <Text style={styles.trailViewButtonText}>View</Text>
+                    </Pressable>
                   </View>
                 ))}
               </>
@@ -940,6 +959,68 @@ export default function App() {
           ))}
         </View>
       </KeyboardAvoidingView>
+      <Modal
+        animationType="fade"
+        onRequestClose={() => setSelectedRecommendedTrail(null)}
+        transparent
+        visible={selectedRecommendedTrail !== null}
+      >
+        <View style={styles.trailModalBackdrop}>
+          <Pressable
+            accessibilityLabel="Close trail details"
+            accessibilityRole="button"
+            onPress={() => setSelectedRecommendedTrail(null)}
+            style={styles.trailModalDismissArea}
+          />
+          {selectedRecommendedTrail ? (
+            <View
+              accessibilityViewIsModal
+              style={styles.trailModal}
+            >
+              <View style={styles.trailModalHeader}>
+                <Text style={styles.trailModalTitle}>
+                  {selectedRecommendedTrail.name}
+                </Text>
+                <Text style={styles.trailModalDifficulty}>
+                  {selectedRecommendedTrail.difficulty}
+                </Text>
+              </View>
+              <View style={styles.trailModalDivider} />
+              <View style={styles.trailDetailRow}>
+                <Text style={styles.trailDetailLabel}>Distance</Text>
+                <Text style={styles.trailDetailValue}>
+                  {selectedRecommendedTrail.length}
+                </Text>
+              </View>
+              <View style={styles.trailDetailRow}>
+                <Text style={styles.trailDetailLabel}>Elevation gain</Text>
+                <Text style={styles.trailDetailValue}>
+                  {selectedRecommendedTrail.elevationGain}
+                </Text>
+              </View>
+              <View style={styles.trailDetailRow}>
+                <Text style={styles.trailDetailLabel}>Estimated time</Text>
+                <Text style={styles.trailDetailValue}>
+                  {selectedRecommendedTrail.estimatedTime}
+                </Text>
+              </View>
+              <View style={styles.trailPathDetail}>
+                <Text style={styles.trailDetailLabel}>Path</Text>
+                <Text style={styles.trailDetailValue}>
+                  {selectedRecommendedTrail.path}
+                </Text>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setSelectedRecommendedTrail(null)}
+                style={styles.trailModalCloseButton}
+              >
+                <Text style={styles.trailModalCloseButtonText}>Close</Text>
+              </Pressable>
+            </View>
+          ) : null}
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -1157,6 +1238,111 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     marginBottom: 12,
     padding: 16,
+  },
+  trailViewButton: {
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    borderColor: '#286343',
+    borderRadius: 8,
+    borderWidth: 1,
+    justifyContent: 'center',
+    marginTop: 12,
+    minHeight: 40,
+    paddingHorizontal: 20,
+  },
+  trailViewButtonText: {
+    color: '#286343',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  trailModalBackdrop: {
+    alignItems: 'center',
+    backgroundColor: 'rgba(24, 59, 42, 0.45)',
+    flex: 1,
+    justifyContent: 'center',
+    padding: 24,
+  },
+  trailModalDismissArea: {
+    ...StyleSheet.absoluteFillObject,
+  },
+  trailModal: {
+    backgroundColor: '#FFFFFF',
+    borderColor: '#D5DED5',
+    borderRadius: 14,
+    borderWidth: 1,
+    elevation: 8,
+    maxWidth: 420,
+    padding: 22,
+    shadowColor: '#183B2A',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 10,
+    width: '100%',
+  },
+  trailModalHeader: {
+    alignItems: 'flex-start',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  trailModalTitle: {
+    color: '#183B2A',
+    flex: 1,
+    fontSize: 20,
+    fontWeight: '700',
+    marginRight: 12,
+  },
+  trailModalDifficulty: {
+    backgroundColor: '#E8F0E8',
+    borderRadius: 12,
+    color: '#286343',
+    fontSize: 13,
+    fontWeight: '700',
+    overflow: 'hidden',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  trailModalDivider: {
+    backgroundColor: '#D5DED5',
+    height: 1,
+    marginBottom: 14,
+    marginTop: 16,
+  },
+  trailDetailRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 14,
+  },
+  trailDetailLabel: {
+    color: '#53665A',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  trailDetailValue: {
+    color: '#183B2A',
+    flexShrink: 1,
+    fontSize: 14,
+    marginLeft: 12,
+    textAlign: 'right',
+  },
+  trailPathDetail: {
+    borderTopColor: '#E5EBE4',
+    borderTopWidth: 1,
+    gap: 6,
+    paddingTop: 14,
+  },
+  trailModalCloseButton: {
+    alignItems: 'center',
+    backgroundColor: '#286343',
+    borderRadius: 10,
+    justifyContent: 'center',
+    marginTop: 20,
+    minHeight: 48,
+  },
+  trailModalCloseButtonText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '700',
   },
   cardTitle: {
     color: '#183B2A',
