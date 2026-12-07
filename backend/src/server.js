@@ -47,6 +47,26 @@ app.get('/health', (_request, response) => {
   response.json({ status: 'ok' });
 });
 
+app.post('/api/feedback', async (request, response) => {
+  const { message } = request.body ?? {};
+
+  if (typeof message !== 'string' || message.trim().length === 0 || message.trim().length > 5000) {
+    response.status(400).json({ error: 'Feedback must be between 1 and 5000 characters.' });
+    return;
+  }
+
+  try {
+    const feedback = await prisma.feedback.create({
+      data: { message: message.trim() },
+      select: { id: true, createdAt: true },
+    });
+    response.status(201).json({ feedback });
+  } catch (error) {
+    console.error('Failed to save feedback:', error);
+    response.status(500).json({ error: 'Unable to save feedback.' });
+  }
+});
+
 async function requireFirebaseUser(request, response, next) {
   if (!firebaseAuth) {
     response.status(503).json({ error: 'Firebase authentication is not configured.' });

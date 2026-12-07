@@ -447,6 +447,8 @@ export default function App() {
   const [activePage, setActivePage] = useState('Home');
   const [feedbackText, setFeedbackText] = useState('');
   const [feedbackStatus, setFeedbackStatus] = useState('');
+  const [feedbackError, setFeedbackError] = useState('');
+  const [isSubmittingFeedback, setIsSubmittingFeedback] = useState(false);
 
   useEffect(() => {
     let isCurrent = true;
@@ -801,6 +803,25 @@ export default function App() {
     }
   }
 
+  async function handleSubmitFeedback() {
+    setIsSubmittingFeedback(true);
+    setFeedbackError('');
+    setFeedbackStatus('');
+
+    try {
+      await requestApi('/api/feedback', {
+        method: 'POST',
+        body: JSON.stringify({ message: feedbackText.trim() }),
+      });
+      setFeedbackText('');
+      setFeedbackStatus('Thank you. Your feedback has been recorded.');
+    } catch (error) {
+      setFeedbackError(error.message);
+    } finally {
+      setIsSubmittingFeedback(false);
+    }
+  }
+
   const pages = ['Home', 'Map', 'AI', 'Feedback'];
 
   return (
@@ -956,10 +977,12 @@ export default function App() {
                 <Text style={styles.brand}>TEANECK CREEK CONSERVANCY</Text>
                 <Text style={styles.title}>Report an issue here</Text>
                 <TextInput
+                  maxLength={5000}
                   multiline
                   onChangeText={(text) => {
                     setFeedbackText(text);
                     setFeedbackStatus('');
+                    setFeedbackError('');
                   }}
                   placeholder="Describe the issue or share your feedback..."
                   placeholderTextColor="#7B8A7F"
@@ -968,18 +991,22 @@ export default function App() {
                 />
                 <Pressable
                   accessibilityRole="button"
-                  disabled={!feedbackText.trim()}
-                  onPress={() => {
-                    setFeedbackStatus('Thank you. Your feedback has been recorded.');
-                    setFeedbackText('');
-                  }}
+                  disabled={!feedbackText.trim() || isSubmittingFeedback}
+                  onPress={handleSubmitFeedback}
                   style={[
                     styles.primaryButton,
-                    !feedbackText.trim() && styles.disabledButton,
+                    (!feedbackText.trim() || isSubmittingFeedback) && styles.disabledButton,
                   ]}
                 >
-                  <Text style={styles.primaryButtonText}>Submit feedback</Text>
+                  {isSubmittingFeedback ? (
+                    <ActivityIndicator color="#FFFFFF" />
+                  ) : (
+                    <Text style={styles.primaryButtonText}>Submit feedback</Text>
+                  )}
                 </Pressable>
+                {feedbackError ? (
+                  <Text style={styles.error}>{feedbackError}</Text>
+                ) : null}
                 {feedbackStatus ? (
                   <Text style={styles.successMessage}>{feedbackStatus}</Text>
                 ) : null}
