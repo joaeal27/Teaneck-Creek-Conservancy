@@ -329,6 +329,122 @@ function MapPinBuilder({
   );
 }
 
+function LoginScreen({
+  email,
+  password,
+  isCreatingAccount,
+  isSubmitting,
+  errorMessage,
+  isAuthConfigured,
+  onEmailChange,
+  onPasswordChange,
+  onSubmit,
+  onToggleMode,
+  onContinueAsGuest,
+}) {
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={styles.loginCard}>
+            <Text style={styles.brand}>TEANECK CREEK CONSERVANCY</Text>
+            <Text style={styles.title}>
+              {isCreatingAccount ? 'Join the Conservancy' : 'Welcome back'}
+            </Text>
+            <Text style={styles.subtitle}>
+              Sign in to share trails and contribute to the community.
+            </Text>
+
+            {isAuthConfigured ? (
+              <>
+                <Text style={styles.label}>Email</Text>
+                <TextInput
+                  autoCapitalize="none"
+                  autoComplete="email"
+                  autoCorrect={false}
+                  keyboardType="email-address"
+                  onChangeText={onEmailChange}
+                  placeholder="you@example.com"
+                  placeholderTextColor="#7B8A7F"
+                  returnKeyType="next"
+                  style={styles.input}
+                  textContentType="emailAddress"
+                  value={email}
+                />
+                <Text style={styles.label}>Password</Text>
+                <TextInput
+                  autoCapitalize="none"
+                  autoComplete={isCreatingAccount ? 'new-password' : 'current-password'}
+                  onChangeText={onPasswordChange}
+                  onSubmitEditing={onSubmit}
+                  placeholder="Enter your password"
+                  placeholderTextColor="#7B8A7F"
+                  returnKeyType="done"
+                  secureTextEntry
+                  style={styles.input}
+                  textContentType={isCreatingAccount ? 'newPassword' : 'password'}
+                  value={password}
+                />
+                {errorMessage ? (
+                  <Text accessibilityRole="alert" style={styles.error}>
+                    {errorMessage}
+                  </Text>
+                ) : null}
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={isSubmitting}
+                  onPress={onSubmit}
+                  style={[styles.primaryButton, isSubmitting && styles.disabledButton]}
+                >
+                  {isSubmitting ? (
+                    <ActivityIndicator color="#FFFFFF" />
+                  ) : (
+                    <Text style={styles.primaryButtonText}>
+                      {isCreatingAccount ? 'Create account' : 'Sign in'}
+                    </Text>
+                  )}
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={isSubmitting}
+                  onPress={onToggleMode}
+                  style={styles.modeButton}
+                >
+                  <Text style={styles.modeButtonText}>
+                    {isCreatingAccount
+                      ? 'Already have an account? Sign in'
+                      : 'New here? Create an account'}
+                  </Text>
+                </Pressable>
+              </>
+            ) : (
+              <Text style={styles.authUnavailable}>
+                Firebase sign-in is not configured. Add the Firebase EXPO_PUBLIC values
+                from .env.example to .env and restart Expo, or continue as a guest.
+              </Text>
+            )}
+
+            <View style={styles.loginDivider} />
+            <Pressable
+              accessibilityRole="button"
+              onPress={onContinueAsGuest}
+              style={[styles.secondaryButton, styles.loginGuestButton]}
+            >
+              <Text style={styles.secondaryButtonText}>Continue as guest</Text>
+            </Pressable>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
 async function requestApi(path, options = {}, user = null) {
   const token = user && firebaseAuth ? await getIdToken(user) : null;
   const response = await fetch(`${API_BASE_URL}${path}`, {
@@ -496,21 +612,27 @@ async function removeSQLiteMapPin(id) {
 function getAuthErrorMessage(code) {
   const messages = {
     'auth/email-already-in-use': 'An account already exists for this email.',
+    'auth/invalid-api-key': 'The Firebase API key is invalid. Check the app configuration.',
     'auth/invalid-credential': 'The email or password is incorrect.',
     'auth/invalid-email': 'Enter a valid email address.',
     'auth/network-request-failed': 'Network error. Check your connection and try again.',
+    'auth/operation-not-allowed': 'Email/password sign-in is disabled in Firebase Authentication.',
     'auth/too-many-requests': 'Too many attempts. Please wait and try again.',
+    'auth/user-disabled': 'This account is disabled in Firebase Authentication.',
     'auth/user-not-found': 'No account was found for this email.',
     'auth/weak-password': 'Choose a stronger password.',
     'auth/wrong-password': 'The email or password is incorrect.',
   };
 
-  return messages[code] ?? 'Authentication failed. Please try again.';
+  return messages[code] ??
+    `Authentication failed (${code}). Check that the account is registered in this Firebase project and Email/Password sign-in is enabled.`;
 }
 
 export default function App() {
   const mapPageScrollRef = useRef(null);
   const [user, setUser] = useState(null);
+  const [isAuthReady, setIsAuthReady] = useState(false);
+  const [isGuest, setIsGuest] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isCreatingAccount, setIsCreatingAccount] = useState(false);
@@ -599,10 +721,22 @@ export default function App() {
 
   useEffect(() => {
     if (!firebaseAuth) {
-      return undefined;
+      setIsAuthReady(true);
+      return;
     }
 
-    return onAuthStateChanged(firebaseAuth, setUser);
+    return onAuthStateChanged(
+      firebaseAuth,
+      (nextUser) => {
+        setUser(nextUser);
+        if (nextUser) setIsGuest(false);
+        setIsAuthReady(true);
+      },
+      (error) => {
+        setErrorMessage(error.message);
+        setIsAuthReady(true);
+      },
+    );
   }, []);
 
   useEffect(() => {
@@ -650,6 +784,7 @@ export default function App() {
       } else {
         await signInWithEmailAndPassword(firebaseAuth, trimmedEmail, password);
       }
+      setIsGuest(false);
     } catch (error) {
       setErrorMessage(
         error?.code
@@ -1074,6 +1209,41 @@ export default function App() {
 
   const pages = ['Home', 'Map', 'AI', 'Feedback'];
 
+  if (!isAuthReady) {
+    return (
+      <SafeAreaView style={styles.safeArea}>
+        <View style={styles.authLoading}>
+          <ActivityIndicator color="#286343" size="large" />
+          <Text style={styles.authLoadingText}>Checking your account…</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (!user && !isGuest) {
+    return (
+      <LoginScreen
+        email={email}
+        errorMessage={errorMessage}
+        isAuthConfigured={Boolean(firebaseAuth)}
+        isCreatingAccount={isCreatingAccount}
+        isSubmitting={isSubmitting}
+        onContinueAsGuest={() => {
+          setErrorMessage('');
+          setIsGuest(true);
+        }}
+        onEmailChange={setEmail}
+        onPasswordChange={setPassword}
+        onSubmit={handleSubmit}
+        onToggleMode={() => {
+          setErrorMessage('');
+          setIsCreatingAccount((current) => !current);
+        }}
+        password={password}
+      />
+    );
+  }
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <KeyboardAvoidingView
@@ -1122,7 +1292,18 @@ export default function App() {
                   <Pressable style={styles.secondaryButton} onPress={handleSignOut}>
                     <Text style={styles.secondaryButtonText}>Sign out</Text>
                   </Pressable>
-                ) : null}
+                ) : (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => {
+                      setErrorMessage('');
+                      setIsGuest(false);
+                    }}
+                    style={styles.secondaryButton}
+                  >
+                    <Text style={styles.secondaryButtonText}>Sign in or create an account</Text>
+                  </Pressable>
+                )}
               </>
             ) : null}
 
@@ -1379,12 +1560,48 @@ const styles = StyleSheet.create({
     backgroundColor: '#F4F7F1',
     flex: 1,
   },
+  loginCard: {
+    alignSelf: 'center',
+    backgroundColor: '#FFFFFF',
+    borderColor: '#D5DED5',
+    borderRadius: 16,
+    borderWidth: 1,
+    maxWidth: 460,
+    padding: 24,
+    width: '100%',
+  },
+  loginDivider: {
+    borderTopColor: '#D5DED5',
+    borderTopWidth: 1,
+    marginTop: 16,
+  },
+  loginGuestButton: {
+    alignSelf: 'stretch',
+    marginTop: 16,
+  },
+  authUnavailable: {
+    color: '#53665A',
+    fontSize: 14,
+    lineHeight: 21,
+    marginBottom: 8,
+  },
+  authLoading: {
+    alignItems: 'center',
+    flex: 1,
+    justifyContent: 'center',
+  },
+  authLoadingText: {
+    color: '#53665A',
+    fontSize: 14,
+    marginTop: 12,
+  },
   flex: {
     flex: 1,
   },
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
+    paddingHorizontal: 24,
     paddingVertical: 36,
   },
   dashboardContent: {
