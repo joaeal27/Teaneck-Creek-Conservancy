@@ -1,11 +1,18 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
-import { Camera, Map as MapLibreMap, Marker } from '@maplibre/maplibre-react-native';
+import {
+  Camera,
+  GeoJSONSource,
+  Layer,
+  Map as MapLibreMap,
+  Marker,
+} from '@maplibre/maplibre-react-native';
 import { openDatabaseAsync } from 'expo-sqlite';
 import {
   createUserWithEmailAndPassword,
   getIdToken,
   onAuthStateChanged,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut,
 } from 'firebase/auth';
@@ -28,6 +35,73 @@ import length from '@turf/length';
 import { firebaseAuth } from './firebaseClient';
 
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000';
+const SAMPLE_PARK_BOUNDS = [-74.020, 40.894, -74.008, 40.904];
+const SAMPLE_PARK_BOUNDARY = {
+  type: 'Feature',
+  properties: { name: 'Sample park boundary' },
+  geometry: {
+    type: 'Polygon',
+    coordinates: [[
+      [SAMPLE_PARK_BOUNDS[0], SAMPLE_PARK_BOUNDS[1]],
+      [SAMPLE_PARK_BOUNDS[2], SAMPLE_PARK_BOUNDS[1]],
+      [SAMPLE_PARK_BOUNDS[2], SAMPLE_PARK_BOUNDS[3]],
+      [SAMPLE_PARK_BOUNDS[0], SAMPLE_PARK_BOUNDS[3]],
+      [SAMPLE_PARK_BOUNDS[0], SAMPLE_PARK_BOUNDS[1]],
+    ]],
+  },
+};
+const SAMPLE_PARK_TRAIL = {
+  type: 'Feature',
+  properties: { name: 'Sample park trail' },
+  geometry: {
+    type: 'LineString',
+    coordinates: [
+      [-74.0147, 40.8979],
+      [-74.0118, 40.8996],
+      [-74.009, 40.901],
+    ],
+  },
+};
+const SAMPLE_PARK_PLACES = [
+  {
+    id: 'restrooms',
+    label: 'Restrooms',
+    icon: '🚻',
+    color: '#2674A6',
+    coordinates: [-74.0185, 40.9018],
+  },
+  {
+    id: 'art-museums',
+    label: 'Art museums',
+    icon: '🎨',
+    color: '#7A4BB7',
+    coordinates: [-74.0095, 40.9025],
+  },
+  {
+    id: 'trails',
+    label: 'Trails',
+    icon: '🥾',
+    color: '#286343',
+    coordinates: [-74.0175, 40.897],
+  },
+  {
+    id: 'eating-areas',
+    label: 'Eating areas',
+    icon: '🍴',
+    color: '#C77A1A',
+    coordinates: [-74.0112, 40.8955],
+  },
+];
+
+function isWithinSamplePark(longitude, latitude) {
+  return (
+    longitude >= SAMPLE_PARK_BOUNDS[0] &&
+    longitude <= SAMPLE_PARK_BOUNDS[2] &&
+    latitude >= SAMPLE_PARK_BOUNDS[1] &&
+    latitude <= SAMPLE_PARK_BOUNDS[3]
+  );
+}
+
 const sampleTrailLengthKm = length(
   {
     type: 'Feature',
@@ -54,9 +128,29 @@ function TrailMap({
   onDismissPin,
   onTogglePinVisibility,
   onRemovePin,
+  editingPinId,
+  editPinTitle,
+  editPinDescription,
+  editPinPhoto,
+  onEditPin,
+  onCancelEditPin,
+  onSavePinEdit,
+  onEditPinTitleChange,
+  onEditPinDescriptionChange,
+  onChooseEditPhoto,
+  onRemoveEditPhoto,
+  mapPinError,
   updatingPinId,
   children,
 }) {
+  const isEditingSelectedPin = selectedPin && editingPinId === selectedPin.id;
+  const popupPhotoBase64 = isEditingSelectedPin
+    ? editPinPhoto?.base64
+    : selectedPin?.photoBase64;
+  const popupPhotoMime = isEditingSelectedPin
+    ? editPinPhoto?.mimeType
+    : selectedPin?.photoMime;
+
   return (
     <>
       <View style={styles.mapContainer}>
@@ -67,27 +161,88 @@ function TrailMap({
         >
           <Camera
             initialViewState={{
-              center: [-74.0147, 40.8979],
-              zoom: 13,
+              center: [-74.014, 40.899],
+              zoom: 14.2,
             }}
+            maxBounds={SAMPLE_PARK_BOUNDS}
+            maxZoom={18}
+            minZoom={14}
           />
-          {pins.map((pin) => (
+          <GeoJSONSource id="sample-park-boundary" data={SAMPLE_PARK_BOUNDARY}>
+            <Layer
+              id="sample-park-fill"
+              type="fill"
+              paint={{
+                'fill-color': '#7EAB72',
+                'fill-opacity': 0.22,
+              }}
+            />
+            <Layer
+              id="sample-park-outline"
+              type="line"
+              layout={{ 'line-join': 'round' }}
+              paint={{
+                'line-color': '#286343',
+                'line-width': 3,
+              }}
+            />
+          </GeoJSONSource>
+          <GeoJSONSource id="sample-park-trail" data={SAMPLE_PARK_TRAIL}>
+            <Layer
+              id="sample-park-trail-casing"
+              type="line"
+              layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+              paint={{
+                'line-color': '#FFFFFF',
+                'line-width': 7,
+                'line-opacity': 0.9,
+              }}
+            />
+            <Layer
+              id="sample-park-trail-line"
+              type="line"
+              layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+              paint={{
+                'line-color': '#A36B32',
+                'line-width': 4,
+              }}
+            />
+          </GeoJSONSource>
+          {SAMPLE_PARK_PLACES.map((place) => (
             <Marker
-              key={pin.id}
-              id={`pin-${pin.id}`}
-              lngLat={[pin.longitude, pin.latitude]}
-              onPress={() => onPinPress(pin)}
+              key={place.id}
+              id={`sample-place-${place.id}`}
+              lngLat={place.coordinates}
             >
-              <Pressable
-                accessibilityLabel={`Open details for ${pin.title}`}
-                accessibilityRole="button"
-                onPress={() => onPinPress(pin)}
-                style={styles.mapPinMarker}
+              <View
+                accessible
+                accessibilityLabel={`Sample ${place.label}`}
+                accessibilityRole="image"
+                style={[styles.samplePlaceMarker, { borderColor: place.color }]}
               >
-                <View style={styles.mapPinInner} />
-              </Pressable>
+                <Text style={styles.samplePlaceIcon}>{place.icon}</Text>
+              </View>
             </Marker>
           ))}
+          {pins
+            .filter((pin) => isWithinSamplePark(pin.longitude, pin.latitude))
+            .map((pin) => (
+              <Marker
+                key={pin.id}
+                id={`pin-${pin.id}`}
+                lngLat={[pin.longitude, pin.latitude]}
+                onPress={() => onPinPress(pin)}
+              >
+                <Pressable
+                  accessibilityLabel={`Open details for ${pin.title}`}
+                  accessibilityRole="button"
+                  onPress={() => onPinPress(pin)}
+                  style={styles.mapPinMarker}
+                >
+                  <View style={styles.mapPinInner} />
+                </Pressable>
+              </Marker>
+            ))}
           {draftCoordinate ? (
             <Marker
               id="draft-pin"
@@ -99,58 +254,153 @@ function TrailMap({
             </Marker>
           ) : null}
         </MapLibreMap>
+        <View pointerEvents="none" style={styles.mapBoundaryLegend}>
+          <Text style={styles.mapLegendTitle}>Sample park key</Text>
+          <View style={styles.mapLegendRow}>
+            <View style={styles.parkBoundarySwatch} />
+            <Text style={styles.mapBoundaryLegendText}>Park boundary</Text>
+          </View>
+          {SAMPLE_PARK_PLACES.map((place) => (
+            <View key={`legend-${place.id}`} style={styles.mapLegendRow}>
+              <Text style={styles.mapLegendIcon}>{place.icon}</Text>
+              <Text style={styles.mapBoundaryLegendText}>{place.label}</Text>
+            </View>
+          ))}
+        </View>
         {selectedPin ? (
           <View style={styles.mapPinPopup}>
-            {selectedPin.photoBase64 ? (
+            {popupPhotoBase64 ? (
               <Image
                 source={{
-                  uri: `data:${selectedPin.photoMime};base64,${selectedPin.photoBase64}`,
+                  uri: `data:${popupPhotoMime || 'image/jpeg'};base64,${popupPhotoBase64}`,
                 }}
                 style={styles.mapPinPopupPhoto}
               />
             ) : null}
             <View style={styles.mapPinPopupContent}>
-              <Text numberOfLines={1} style={styles.mapPinPopupTitle}>
-                {selectedPin.title}
-              </Text>
               <Text style={styles.mapPinVisibilityLabel}>
                 {selectedPin.visibility === 'public'
                   ? 'Public · visible to everyone'
                   : 'Private · only on this device'}
               </Text>
-              <Text numberOfLines={3} style={styles.mapPinPopupDescription}>
-                {selectedPin.description}
-              </Text>
-              {selectedPin.visibility === 'private' || selectedPin.isOwner ? (
+              {editingPinId === selectedPin.id ? (
                 <>
-                  <Pressable
-                    accessibilityRole="button"
-                    disabled={updatingPinId === selectedPin.id}
-                    onPress={() => onTogglePinVisibility(selectedPin)}
-                    style={styles.mapPinPopupAction}
-                  >
-                    <Text style={styles.mapPinPopupActionText}>
-                      {updatingPinId === selectedPin.id
-                        ? 'Updating…'
-                        : selectedPin.visibility === 'public'
-                          ? 'Make private'
-                          : 'Make public'}
-                    </Text>
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    disabled={updatingPinId === selectedPin.id}
-                    onPress={() => onRemovePin(selectedPin)}
-                    style={styles.mapPinPopupRemove}
-                  >
-                    <Text style={styles.removeButtonText}>Remove pin</Text>
-                  </Pressable>
+                  <TextInput
+                    accessibilityLabel="Edit pin title"
+                    editable={updatingPinId !== selectedPin.id}
+                    maxLength={120}
+                    onChangeText={onEditPinTitleChange}
+                    placeholder="Pin title"
+                    style={styles.mapPinPopupInput}
+                    value={editPinTitle}
+                  />
+                  <TextInput
+                    accessibilityLabel="Edit pin description"
+                    editable={updatingPinId !== selectedPin.id}
+                    maxLength={2000}
+                    multiline
+                    onChangeText={onEditPinDescriptionChange}
+                    placeholder="Pin description"
+                    style={[styles.mapPinPopupInput, styles.mapPinPopupEditDescription]}
+                    value={editPinDescription}
+                  />
+                  <View style={styles.mapPinPopupPhotoActions}>
+                    <Pressable
+                      accessibilityRole="button"
+                      disabled={updatingPinId === selectedPin.id}
+                      onPress={onChooseEditPhoto}
+                      style={styles.mapPinPopupPhotoAction}
+                    >
+                      <Text style={styles.mapPinPopupPhotoActionText}>
+                        {editPinPhoto ? 'Change photo' : 'Add photo'}
+                      </Text>
+                    </Pressable>
+                    {editPinPhoto ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        disabled={updatingPinId === selectedPin.id}
+                        onPress={onRemoveEditPhoto}
+                        style={styles.mapPinPopupPhotoRemove}
+                      >
+                        <Text style={styles.mapPinPopupPhotoRemoveText}>Remove</Text>
+                      </Pressable>
+                    ) : null}
+                  </View>
+                  <View style={styles.mapPinPopupEditActions}>
+                    <Pressable
+                      accessibilityRole="button"
+                      disabled={updatingPinId === selectedPin.id}
+                      onPress={() => onSavePinEdit(selectedPin)}
+                      style={[styles.mapPinPopupAction, styles.mapPinPopupEditSave]}
+                    >
+                      <Text style={styles.mapPinPopupActionText}>
+                        {updatingPinId === selectedPin.id ? 'Saving…' : 'Save'}
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      disabled={updatingPinId === selectedPin.id}
+                      onPress={onCancelEditPin}
+                      style={styles.mapPinPopupEditCancel}
+                    >
+                      <Text style={styles.mapPinPopupEditCancelText}>Cancel</Text>
+                    </Pressable>
+                  </View>
                 </>
+              ) : (
+                <>
+                  <Text numberOfLines={1} style={styles.mapPinPopupTitle}>
+                    {selectedPin.title}
+                  </Text>
+                  <Text numberOfLines={3} style={styles.mapPinPopupDescription}>
+                    {selectedPin.description}
+                  </Text>
+                  {selectedPin.visibility === 'private' || selectedPin.isOwner ? (
+                    <>
+                      <Pressable
+                        accessibilityRole="button"
+                        disabled={updatingPinId === selectedPin.id}
+                        onPress={() => onEditPin(selectedPin)}
+                        style={styles.mapPinPopupAction}
+                      >
+                        <Text style={styles.mapPinPopupActionText}>Edit pin</Text>
+                      </Pressable>
+                      <Pressable
+                        accessibilityRole="button"
+                        disabled={updatingPinId === selectedPin.id}
+                        onPress={() => onTogglePinVisibility(selectedPin)}
+                        style={styles.mapPinPopupAction}
+                      >
+                        <Text style={styles.mapPinPopupActionText}>
+                          {updatingPinId === selectedPin.id
+                            ? 'Updating…'
+                            : selectedPin.visibility === 'public'
+                              ? 'Make private'
+                              : 'Make public'}
+                        </Text>
+                      </Pressable>
+                      <Pressable
+                        accessibilityRole="button"
+                        disabled={updatingPinId === selectedPin.id}
+                        onPress={() => onRemovePin(selectedPin)}
+                        style={styles.mapPinPopupRemove}
+                      >
+                        <Text style={styles.removeButtonText}>Remove pin</Text>
+                      </Pressable>
+                    </>
+                  ) : null}
+                </>
+              )}
+              {mapPinError ? (
+                <Text accessibilityRole="alert" style={styles.mapPinPopupError}>
+                  {mapPinError}
+                </Text>
               ) : null}
             </View>
             <Pressable
               accessibilityLabel="Close pin details"
               accessibilityRole="button"
+              disabled={updatingPinId === selectedPin.id}
               onPress={onDismissPin}
               style={styles.mapPinPopupClose}
             >
@@ -189,6 +439,17 @@ function TabIcon({ page, active }) {
           <View style={[styles.mapFoldLine, { backgroundColor: color }]} />
           <View style={[styles.mapFoldLine, { backgroundColor: color }]} />
         </View>
+      </View>
+    );
+  }
+
+  if (page === 'Users') {
+    return (
+      <View
+        accessibilityElementsHidden
+        style={[styles.tabIconBadge, { borderColor: color }]}
+      >
+        <Text style={[styles.tabIconBadgeText, { color }]}>U</Text>
       </View>
     );
   }
@@ -334,11 +595,14 @@ function LoginScreen({
   password,
   isCreatingAccount,
   isSubmitting,
+  isSendingPasswordReset,
   errorMessage,
+  passwordResetMessage,
   isAuthConfigured,
   onEmailChange,
   onPasswordChange,
   onSubmit,
+  onPasswordReset,
   onToggleMode,
   onContinueAsGuest,
 }) {
@@ -398,9 +662,12 @@ function LoginScreen({
                 ) : null}
                 <Pressable
                   accessibilityRole="button"
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || isSendingPasswordReset}
                   onPress={onSubmit}
-                  style={[styles.primaryButton, isSubmitting && styles.disabledButton]}
+                  style={[
+                    styles.primaryButton,
+                    (isSubmitting || isSendingPasswordReset) && styles.disabledButton,
+                  ]}
                 >
                   {isSubmitting ? (
                     <ActivityIndicator color="#FFFFFF" />
@@ -410,9 +677,30 @@ function LoginScreen({
                     </Text>
                   )}
                 </Pressable>
+                {!isCreatingAccount ? (
+                  <>
+                    <Pressable
+                      accessibilityRole="button"
+                      disabled={isSubmitting || isSendingPasswordReset}
+                      onPress={onPasswordReset}
+                      style={styles.forgotPasswordButton}
+                    >
+                      {isSendingPasswordReset ? (
+                        <ActivityIndicator color="#286343" size="small" />
+                      ) : (
+                        <Text style={styles.modeButtonText}>Forgot password?</Text>
+                      )}
+                    </Pressable>
+                    {passwordResetMessage ? (
+                      <Text accessibilityRole="alert" style={styles.resetStatus}>
+                        {passwordResetMessage}
+                      </Text>
+                    ) : null}
+                  </>
+                ) : null}
                 <Pressable
                   accessibilityRole="button"
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || isSendingPasswordReset}
                   onPress={onToggleMode}
                   style={styles.modeButton}
                 >
@@ -580,6 +868,23 @@ async function addSQLiteMapPin(pin) {
   return getSQLiteMapPins();
 }
 
+async function updateSQLiteMapPin(id, title, description, photoMime, photoBase64) {
+  await initializeSQLiteShowcaseDatabase();
+  const result = await showcaseDatabase.runAsync(
+    `UPDATE map_pins
+     SET title = ?, description = ?, photo_mime = ?, photo_base64 = ?
+     WHERE id = ?`,
+    title,
+    description,
+    photoMime,
+    photoBase64,
+    id,
+  );
+  if (result.changes === 0) {
+    throw new Error('This map pin no longer exists on this device.');
+  }
+}
+
 async function updateSQLiteMapPinSharing(id, visibility, remoteId = null, ownerToken = null) {
   await initializeSQLiteShowcaseDatabase();
   const result = await showcaseDatabase.runAsync(
@@ -633,11 +938,20 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [isAuthReady, setIsAuthReady] = useState(false);
   const [isGuest, setIsGuest] = useState(false);
+  const [isAdminUser, setIsAdminUser] = useState(false);
+  const [adminAccessError, setAdminAccessError] = useState('');
+  const [adminUsers, setAdminUsers] = useState([]);
+  const [adminUserFilter, setAdminUserFilter] = useState('all');
+  const [isLoadingAdminUsers, setIsLoadingAdminUsers] = useState(false);
+  const [hasLoadedAdminUsers, setHasLoadedAdminUsers] = useState(false);
+  const [adminUsersError, setAdminUsersError] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isCreatingAccount, setIsCreatingAccount] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSendingPasswordReset, setIsSendingPasswordReset] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [passwordResetMessage, setPasswordResetMessage] = useState('');
   const [trails, setTrails] = useState([]);
   const [trailName, setTrailName] = useState('');
   const [trailDescription, setTrailDescription] = useState('');
@@ -660,6 +974,10 @@ export default function App() {
   const [draftPinCoordinate, setDraftPinCoordinate] = useState(null);
   const [pinTitle, setPinTitle] = useState('');
   const [pinDescription, setPinDescription] = useState('');
+  const [editingMapPinId, setEditingMapPinId] = useState(null);
+  const [editPinTitle, setEditPinTitle] = useState('');
+  const [editPinDescription, setEditPinDescription] = useState('');
+  const [editPinPhoto, setEditPinPhoto] = useState(null);
   const [pinPhoto, setPinPhoto] = useState(null);
   const [pinVisibility, setPinVisibility] = useState('private');
   const [selectedMapPin, setSelectedMapPin] = useState(null);
@@ -740,6 +1058,79 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    let isCurrent = true;
+    setIsAdminUser(false);
+    setAdminUsers([]);
+    setIsLoadingAdminUsers(false);
+    setHasLoadedAdminUsers(false);
+    setAdminUsersError('');
+    setActivePage((current) => (current === 'Users' ? 'Home' : current));
+    if (!user) {
+      setAdminAccessError('');
+      return () => {
+        isCurrent = false;
+      };
+    }
+
+    setAdminAccessError('');
+    requestApi('/api/admin/access', {}, user)
+      .then(({ isAdmin }) => {
+        if (!isCurrent) return;
+        if (typeof isAdmin !== 'boolean') {
+          throw new Error('The server returned an invalid admin access response.');
+        }
+        setIsAdminUser(isAdmin);
+      })
+      .catch((error) => {
+        if (!isCurrent) return;
+        setIsAdminUser(false);
+        setAdminAccessError(error.message);
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [user]);
+
+  useEffect(() => {
+    if (activePage !== 'Users' || !user || !isAdminUser) {
+      return undefined;
+    }
+
+    let isCurrent = true;
+    setAdminUsers([]);
+    setIsLoadingAdminUsers(true);
+    setHasLoadedAdminUsers(false);
+    setAdminUsersError('');
+    requestApi('/api/admin/users', {}, user)
+      .then(({ users }) => {
+        if (!Array.isArray(users)) {
+          throw new Error('The server returned an invalid user list.');
+        }
+        if (isCurrent) {
+          setAdminUsers(users);
+          setHasLoadedAdminUsers(true);
+        }
+      })
+      .catch((error) => {
+        if (isCurrent) setAdminUsersError(error.message);
+      })
+      .finally(() => {
+        if (isCurrent) setIsLoadingAdminUsers(false);
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [activePage, user, isAdminUser]);
+
+  useEffect(() => {
+    if (!isAdminUser && activePage === 'Users') {
+      setActivePage('Home');
+    }
+  }, [activePage, isAdminUser]);
+
+  useEffect(() => {
     if (!user) {
       setTrails([]);
       return;
@@ -766,6 +1157,7 @@ export default function App() {
 
   async function handleSubmit() {
     setErrorMessage('');
+    setPasswordResetMessage('');
     const trimmedEmail = email.trim();
 
     if (!trimmedEmail || !password) {
@@ -794,6 +1186,42 @@ export default function App() {
     } finally {
       setIsSubmitting(false);
     }
+  }
+
+  async function handlePasswordReset() {
+    setErrorMessage('');
+    setPasswordResetMessage('');
+    const trimmedEmail = email.trim();
+
+    if (!trimmedEmail) {
+      setErrorMessage('Enter your email address first.');
+      return;
+    }
+
+    if (!firebaseAuth) {
+      setErrorMessage('Firebase authentication is disabled for this build.');
+      return;
+    }
+
+    setIsSendingPasswordReset(true);
+    try {
+      await sendPasswordResetEmail(firebaseAuth, trimmedEmail);
+    } catch (error) {
+      if (error?.code !== 'auth/user-not-found') {
+        setErrorMessage(
+          error?.code
+            ? getAuthErrorMessage(error.code)
+            : error.message,
+        );
+        return;
+      }
+    } finally {
+      setIsSendingPasswordReset(false);
+    }
+
+    setPasswordResetMessage(
+      'If an account exists for that email, a password reset email has been sent.',
+    );
   }
 
   async function handleSignOut() {
@@ -933,6 +1361,14 @@ export default function App() {
     if (!coordinate) {
       return;
     }
+    if (!isWithinSamplePark(coordinate[0], coordinate[1])) {
+      setDraftPinCoordinate(null);
+      setSelectedMapPin(null);
+      setEditingMapPinId(null);
+      setEditPinPhoto(null);
+      setMapPinError('Choose a location inside the sample park boundary.');
+      return;
+    }
     const tappedExistingPin = mapPins.some((pin) => (
       Math.abs(pin.longitude - coordinate[0]) < 0.0005 &&
       Math.abs(pin.latitude - coordinate[1]) < 0.0005
@@ -942,12 +1378,35 @@ export default function App() {
     }
     setDraftPinCoordinate([coordinate[0], coordinate[1]]);
     setSelectedMapPin(null);
+    setEditingMapPinId(null);
+    setEditPinPhoto(null);
     setMapPinError('');
   }
 
   function handleMapPinPress(pin) {
     setDraftPinCoordinate(null);
     setSelectedMapPin(pin);
+    setEditingMapPinId(null);
+    setEditPinPhoto(null);
+    setMapPinError('');
+  }
+
+  function handleEditMapPin(pin) {
+    setEditingMapPinId(pin.id);
+    setEditPinTitle(pin.title);
+    setEditPinDescription(pin.description);
+    setEditPinPhoto(
+      pin.photoBase64
+        ? { base64: pin.photoBase64, mimeType: pin.photoMime || 'image/jpeg' }
+        : null,
+    );
+    setMapPinError('');
+  }
+
+  function handleCancelEditMapPin() {
+    setEditingMapPinId(null);
+    setEditPinPhoto(null);
+    setMapPinError('');
   }
 
   function handleChooseMapPinLocation() {
@@ -955,7 +1414,7 @@ export default function App() {
     mapPageScrollRef.current?.scrollTo({ y: 0, animated: true });
   }
 
-  async function handleChooseMapPinPhoto() {
+  async function chooseMapPinPhoto(onPhotoChange) {
     setMapPinError('');
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
@@ -984,15 +1443,33 @@ export default function App() {
       return;
     }
 
-    setPinPhoto({
+    const mimeType = asset.mimeType ?? 'image/jpeg';
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(mimeType)) {
+      setMapPinError('Photo must be a JPEG, PNG, or WebP image.');
+      return;
+    }
+
+    onPhotoChange({
       base64: asset.base64,
-      mimeType: asset.mimeType ?? 'image/jpeg',
+      mimeType,
     });
+  }
+
+  async function handleChooseMapPinPhoto() {
+    await chooseMapPinPhoto(setPinPhoto);
+  }
+
+  async function handleChooseEditMapPinPhoto() {
+    await chooseMapPinPhoto(setEditPinPhoto);
   }
 
   async function handleSaveMapPin() {
     if (!draftPinCoordinate) {
       setMapPinError('Choose a location on the map before saving.');
+      return;
+    }
+    if (!isWithinSamplePark(draftPinCoordinate[0], draftPinCoordinate[1])) {
+      setMapPinError('Choose a location inside the sample park boundary.');
       return;
     }
     if (!pinTitle.trim() || !pinDescription.trim()) {
@@ -1061,6 +1538,90 @@ export default function App() {
       setMapPinError(error.message);
     } finally {
       setIsSavingMapPin(false);
+    }
+  }
+
+  async function handleSaveMapPinEdit(pin) {
+    const title = editPinTitle.trim();
+    const description = editPinDescription.trim();
+    const photoMime = editPinPhoto?.mimeType ?? null;
+    const photoBase64 = editPinPhoto?.base64 ?? null;
+    if (!title || title.length > 120) {
+      setMapPinError('Pin title must be between 1 and 120 characters.');
+      return;
+    }
+    if (!description || description.length > 2000) {
+      setMapPinError('Pin description must be between 1 and 2000 characters.');
+      return;
+    }
+    if (
+      pin.visibility === 'public' &&
+      (!pin.isOwner || !pin.remoteId || !pin.ownerToken)
+    ) {
+      setMapPinError('Only the device that published this pin can edit it.');
+      return;
+    }
+
+    setUpdatingMapPinId(pin.id);
+    setMapPinError('');
+    try {
+      let updatedPin = {
+        ...pin,
+        title,
+        description,
+        photoMime: photoMime ?? '',
+        photoBase64: photoBase64 ?? '',
+      };
+      if (pin.visibility === 'public') {
+        const { mapPin } = await requestApi(`/api/map-pins/${pin.remoteId}`, {
+          method: 'PATCH',
+          body: JSON.stringify({
+            ownerToken: pin.ownerToken,
+            title,
+            description,
+            photoMime,
+            photoBase64,
+          }),
+        });
+        updatedPin = {
+          ...mapPin,
+          id: pin.id,
+          visibility: 'public',
+          remoteId: pin.remoteId,
+          ownerToken: pin.ownerToken,
+          isOwner: true,
+        };
+      }
+
+      try {
+        await updateSQLiteMapPin(
+          pin.id,
+          title,
+          description,
+          photoMime ?? '',
+          photoBase64 ?? '',
+        );
+      } catch (error) {
+        if (pin.visibility !== 'public') {
+          throw error;
+        }
+        setMapPinError(
+          `Pin updated publicly, but its on-device copy could not be updated: ${error.message}`,
+        );
+      }
+
+      setMapPins((current) =>
+        current.map((currentPin) =>
+          currentPin.id === pin.id ? updatedPin : currentPin,
+        ),
+      );
+      setSelectedMapPin(updatedPin);
+      setEditingMapPinId(null);
+      setEditPinPhoto(null);
+    } catch (error) {
+      setMapPinError(error.message);
+    } finally {
+      setUpdatingMapPinId(null);
     }
   }
 
@@ -1139,6 +1700,7 @@ export default function App() {
       const pins = await removeSQLiteMapPin(pin.id);
       setMapPins(pins);
       setSelectedMapPin(null);
+      setEditingMapPinId(null);
       setMapPinError('');
       if (pin.visibility === 'public') {
         await loadMapPins();
@@ -1207,7 +1769,15 @@ export default function App() {
     }
   }
 
-  const pages = ['Home', 'Map', 'AI', 'Feedback'];
+  const pages = ['Home', 'Map', 'AI', 'Feedback', ...(isAdminUser ? ['Users'] : [])];
+  const filteredAdminUsers = adminUsers.filter(
+    (adminUser) => adminUserFilter === 'all' || adminUser.role === adminUserFilter,
+  );
+  const adminUserCounts = {
+    all: adminUsers.length,
+    admin: adminUsers.filter((adminUser) => adminUser.role === 'admin').length,
+    visitor: adminUsers.filter((adminUser) => adminUser.role === 'visitor').length,
+  };
 
   if (!isAuthReady) {
     return (
@@ -1227,16 +1797,24 @@ export default function App() {
         errorMessage={errorMessage}
         isAuthConfigured={Boolean(firebaseAuth)}
         isCreatingAccount={isCreatingAccount}
+        isSendingPasswordReset={isSendingPasswordReset}
         isSubmitting={isSubmitting}
+        passwordResetMessage={passwordResetMessage}
+        onPasswordReset={handlePasswordReset}
         onContinueAsGuest={() => {
           setErrorMessage('');
+          setPasswordResetMessage('');
           setIsGuest(true);
         }}
-        onEmailChange={setEmail}
+        onEmailChange={(value) => {
+          setEmail(value);
+          setPasswordResetMessage('');
+        }}
         onPasswordChange={setPassword}
         onSubmit={handleSubmit}
         onToggleMode={() => {
           setErrorMessage('');
+          setPasswordResetMessage('');
           setIsCreatingAccount((current) => !current);
         }}
         password={password}
@@ -1260,6 +1838,11 @@ export default function App() {
               <>
                 <Text style={styles.brand}>TEANECK CREEK CONSERVANCY</Text>
                 <Text style={styles.title}>Welcome to Teaneck Creek Conservancy</Text>
+                {adminAccessError ? (
+                  <Text accessibilityRole="alert" style={styles.error}>
+                    Unable to check admin access: {adminAccessError}
+                  </Text>
+                ) : null}
 
                 <Text style={styles.sectionTitle}>Upcoming events</Text>
                 <View style={styles.featureCard}>
@@ -1313,10 +1896,30 @@ export default function App() {
                 <Text style={styles.title}>Map</Text>
                 <TrailMap
                   draftCoordinate={draftPinCoordinate}
-                  onDismissPin={() => setSelectedMapPin(null)}
+                  editPinDescription={editPinDescription}
+                  editPinPhoto={editPinPhoto}
+                  editPinTitle={editPinTitle}
+                  editingPinId={editingMapPinId}
+                  mapPinError={selectedMapPin ? mapPinError : ''}
+                  onCancelEditPin={handleCancelEditMapPin}
+                  onChooseEditPhoto={handleChooseEditMapPinPhoto}
+                  onDismissPin={() => {
+                    setSelectedMapPin(null);
+                    setEditingMapPinId(null);
+                    setEditPinPhoto(null);
+                    setMapPinError('');
+                  }}
+                  onEditPin={handleEditMapPin}
+                  onEditPinDescriptionChange={setEditPinDescription}
+                  onEditPinTitleChange={setEditPinTitle}
                   onMapPress={handleMapPress}
                   onPinPress={handleMapPinPress}
+                  onRemoveEditPhoto={() => {
+                    setEditPinPhoto(null);
+                    setMapPinError('');
+                  }}
                   onRemovePin={confirmRemoveMapPin}
+                  onSavePinEdit={handleSaveMapPinEdit}
                   onTogglePinVisibility={handleToggleMapPinVisibility}
                   pins={mapPins}
                   selectedPin={selectedMapPin}
@@ -1325,7 +1928,7 @@ export default function App() {
                   <MapPinBuilder
                     draftCoordinate={draftPinCoordinate}
                     isSavingMapPin={isSavingMapPin}
-                    mapPinError={mapPinError}
+                    mapPinError={selectedMapPin ? '' : mapPinError}
                     onChooseLocation={handleChooseMapPinLocation}
                     onChoosePhoto={handleChooseMapPinPhoto}
                     onDescriptionChange={setPinDescription}
@@ -1447,6 +2050,84 @@ export default function App() {
                 {feedbackStatus ? (
                   <Text style={styles.successMessage}>{feedbackStatus}</Text>
                 ) : null}
+              </>
+            ) : null}
+
+            {activePage === 'Users' && isAdminUser ? (
+              <>
+                <Text style={styles.brand}>TEANECK CREEK CONSERVANCY</Text>
+                <Text style={styles.title}>User directory</Text>
+                <Text style={styles.trailDescription}>
+                  Firebase accounts are classified as admins or visitors. Guest sessions are not listed.
+                </Text>
+                <View style={styles.adminUserFilterRow}>
+                  {['all', 'admin', 'visitor'].map((filter) => {
+                    const label =
+                      filter === 'all' ? 'All' : filter === 'admin' ? 'Admins' : 'Visitors';
+                    return (
+                      <Pressable
+                        accessibilityRole="radio"
+                        accessibilityState={{ checked: adminUserFilter === filter }}
+                        key={filter}
+                        onPress={() => setAdminUserFilter(filter)}
+                        style={[
+                          styles.adminUserFilterButton,
+                          adminUserFilter === filter && styles.adminUserFilterButtonSelected,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.adminUserFilterText,
+                            adminUserFilter === filter && styles.adminUserFilterTextSelected,
+                          ]}
+                        >
+                          {label} ({adminUserCounts[filter]})
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+                {isLoadingAdminUsers ? (
+                  <ActivityIndicator color="#286343" size="large" />
+                ) : null}
+                {adminUsersError ? (
+                  <Text accessibilityRole="alert" style={styles.error}>
+                    Unable to load users: {adminUsersError}
+                  </Text>
+                ) : null}
+                {hasLoadedAdminUsers &&
+                !adminUsersError &&
+                filteredAdminUsers.length === 0 ? (
+                  <Text style={styles.emptyState}>No accounts match this filter.</Text>
+                ) : null}
+                {filteredAdminUsers.map((adminUser) => (
+                  <View key={adminUser.uid} style={styles.adminUserCard}>
+                    <View style={styles.adminUserHeader}>
+                      <View style={styles.flex}>
+                        <Text style={styles.cardTitle}>
+                          {adminUser.displayName || adminUser.email || 'Firebase user'}
+                        </Text>
+                        {adminUser.displayName && adminUser.email ? (
+                          <Text style={styles.trailDescription}>{adminUser.email}</Text>
+                        ) : null}
+                      </View>
+                      <Text
+                        style={[
+                          styles.adminUserRole,
+                          adminUser.role === 'admin' && styles.adminUserRoleAdmin,
+                        ]}
+                      >
+                        {adminUser.role === 'admin' ? 'Admin' : 'Visitor'}
+                      </Text>
+                    </View>
+                    <Text selectable style={styles.adminUserUid}>
+                      UID: {adminUser.uid}
+                    </Text>
+                    {adminUser.disabled ? (
+                      <Text style={styles.adminUserDisabled}>Account disabled</Text>
+                    ) : null}
+                  </View>
+                ))}
               </>
             ) : null}
           </View>
@@ -1664,6 +2345,44 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     position: 'relative',
   },
+  mapBoundaryLegend: {
+    backgroundColor: 'rgba(255, 255, 255, 0.94)',
+    borderColor: '#D5DED5',
+    borderRadius: 8,
+    borderWidth: 1,
+    left: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    position: 'absolute',
+    top: 10,
+  },
+  mapLegendTitle: {
+    color: '#183B2A',
+    fontSize: 12,
+    fontWeight: '700',
+    marginBottom: 4,
+  },
+  mapLegendRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 7,
+  },
+  mapLegendIcon: {
+    fontSize: 14,
+    textAlign: 'center',
+    width: 20,
+  },
+  parkBoundarySwatch: {
+    backgroundColor: '#286343',
+    height: 3,
+    width: 18,
+  },
+  mapBoundaryLegendText: {
+    color: '#286343',
+    fontSize: 12,
+    fontWeight: '600',
+    lineHeight: 18,
+  },
   mapCaption: {
     color: '#53665A',
     fontSize: 14,
@@ -1683,6 +2402,23 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.25,
     shadowRadius: 3,
     width: 28,
+  },
+  samplePlaceMarker: {
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    borderWidth: 2,
+    height: 36,
+    justifyContent: 'center',
+    shadowColor: '#183B2A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 3,
+    width: 36,
+  },
+  samplePlaceIcon: {
+    fontSize: 17,
+    lineHeight: 21,
   },
   draftMapPinMarker: {
     backgroundColor: '#D97706',
@@ -1783,6 +2519,73 @@ const styles = StyleSheet.create({
     lineHeight: 16,
     marginTop: 3,
   },
+  mapPinPopupInput: {
+    alignSelf: 'stretch',
+    backgroundColor: '#FFFFFF',
+    borderColor: '#D5DED5',
+    borderRadius: 6,
+    borderWidth: 1,
+    color: '#183B2A',
+    fontSize: 13,
+    marginTop: 8,
+    minHeight: 38,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+  },
+  mapPinPopupEditDescription: {
+    minHeight: 68,
+    textAlignVertical: 'top',
+  },
+  mapPinPopupPhotoActions: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginTop: 8,
+  },
+  mapPinPopupPhotoAction: {
+    backgroundColor: '#E8F1EA',
+    borderRadius: 6,
+    marginRight: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  mapPinPopupPhotoActionText: {
+    color: '#286343',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  mapPinPopupPhotoRemove: {
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+  },
+  mapPinPopupPhotoRemoveText: {
+    color: '#A12A24',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  mapPinPopupEditActions: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    marginTop: 2,
+  },
+  mapPinPopupEditSave: {
+    marginRight: 8,
+  },
+  mapPinPopupEditCancel: {
+    marginTop: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+  },
+  mapPinPopupEditCancelText: {
+    color: '#53665A',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  mapPinPopupError: {
+    color: '#A12A24',
+    fontSize: 11,
+    marginTop: 6,
+  },
   mapPinPopupAction: {
     alignSelf: 'flex-start',
     backgroundColor: '#E8F1EA',
@@ -1855,6 +2658,69 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     marginBottom: 12,
     padding: 16,
+  },
+  adminUserFilterRow: {
+    flexDirection: 'row',
+    marginBottom: 16,
+  },
+  adminUserFilterButton: {
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderColor: '#B9C8BC',
+    borderRadius: 8,
+    borderWidth: 1,
+    flex: 1,
+    marginRight: 8,
+    paddingHorizontal: 6,
+    paddingVertical: 10,
+  },
+  adminUserFilterButtonSelected: {
+    backgroundColor: '#E8F1EA',
+    borderColor: '#286343',
+  },
+  adminUserFilterText: {
+    color: '#53665A',
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  adminUserFilterTextSelected: {
+    color: '#183B2A',
+  },
+  adminUserCard: {
+    backgroundColor: '#FFFFFF',
+    borderColor: '#D5DED5',
+    borderRadius: 10,
+    borderWidth: 1,
+    marginBottom: 12,
+    padding: 16,
+  },
+  adminUserHeader: {
+    alignItems: 'center',
+    flexDirection: 'row',
+  },
+  adminUserRole: {
+    backgroundColor: '#E8F1EA',
+    borderRadius: 12,
+    color: '#286343',
+    fontSize: 12,
+    fontWeight: '700',
+    overflow: 'hidden',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  adminUserRoleAdmin: {
+    backgroundColor: '#DCEBFA',
+    color: '#25558A',
+  },
+  adminUserUid: {
+    color: '#53665A',
+    fontSize: 11,
+    marginTop: 8,
+  },
+  adminUserDisabled: {
+    color: '#A12A24',
+    fontSize: 12,
+    marginTop: 6,
   },
   trailViewButton: {
     alignItems: 'center',
@@ -2157,6 +3023,18 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '700',
+  },
+  forgotPasswordButton: {
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+    marginTop: 4,
+    minHeight: 40,
+  },
+  resetStatus: {
+    color: '#286343',
+    fontSize: 14,
+    lineHeight: 20,
+    marginTop: 4,
   },
   modeButton: {
     alignItems: 'center',
