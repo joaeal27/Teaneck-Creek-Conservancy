@@ -92,6 +92,16 @@ const SAMPLE_PARK_PLACES = [
     coordinates: [-74.0112, 40.8955],
   },
 ];
+const SAMPLE_PLANT_HEIGHTS = [
+  { day: 1, height: 0.12 },
+  { day: 2, height: 0.17 },
+  { day: 3, height: 0.23 },
+  { day: 4, height: 0.29 },
+  { day: 5, height: 0.36 },
+  { day: 6, height: 0.43 },
+  { day: 7, height: 0.51 },
+];
+const PLANT_HEIGHT_TICKS = [0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1];
 
 function isWithinSamplePark(longitude, latitude) {
   return (
@@ -454,6 +464,17 @@ function TabIcon({ page, active }) {
     );
   }
 
+  if (page === 'Data') {
+    return (
+      <View
+        accessibilityElementsHidden
+        style={[styles.tabIconBadge, { borderColor: color }]}
+      >
+        <Text style={[styles.tabIconBadgeText, { color }]}>D</Text>
+      </View>
+    );
+  }
+
   if (page === 'AI') {
     return (
       <View
@@ -471,6 +492,82 @@ function TabIcon({ page, active }) {
       style={[styles.tabIconBadge, styles.questionIconBadge, { borderColor: color }]}
     >
       <Text style={[styles.questionIconText, { color }]}>?</Text>
+    </View>
+  );
+}
+
+function PlantHeightScatterPlot() {
+  const dayTicks = SAMPLE_PLANT_HEIGHTS.map(({ day }) => day);
+
+  return (
+    <View style={styles.scatterChartCard}>
+      <Text style={styles.cardTitle}>Sample plant growth</Text>
+      <Text style={styles.scatterChartCaption}>
+        Illustrative plant-height measurements collected over seven days.
+      </Text>
+      <View style={styles.scatterChart}>
+        <View style={styles.scatterYAxisLabelContainer}>
+          <Text style={styles.scatterYAxisLabel}>Plant height (meters)</Text>
+        </View>
+        <View style={styles.scatterYTicks}>
+          {PLANT_HEIGHT_TICKS.map((tick) => (
+            <View key={tick} style={styles.scatterTickRow}>
+              <Text style={styles.scatterTickText}>{tick.toFixed(1)}</Text>
+            </View>
+          ))}
+        </View>
+        <View style={styles.scatterPlotColumn}>
+          <View style={styles.scatterPlotArea}>
+            {PLANT_HEIGHT_TICKS.map((tick, index) => (
+              <View
+                key={`horizontal-${tick}`}
+                style={[
+                  styles.scatterHorizontalGrid,
+                  { top: `${(index / (PLANT_HEIGHT_TICKS.length - 1)) * 100}%` },
+                ]}
+              />
+            ))}
+            {dayTicks.map((day, index) => (
+              <View
+                key={`vertical-${day}`}
+                style={[
+                  styles.scatterVerticalGrid,
+                  { left: `${(index / (dayTicks.length - 1)) * 100}%` },
+                ]}
+              />
+            ))}
+            {SAMPLE_PLANT_HEIGHTS.map(({ day, height }) => {
+              const xPosition = ((day - 1) / (dayTicks.length - 1)) * 100;
+              const yPosition = ((height - 0.1) / (0.7 - 0.1)) * 100;
+              return (
+                <View
+                  accessible
+                  accessibilityLabel={`Day ${day}, plant height ${height.toFixed(2)} meters`}
+                  accessibilityRole="image"
+                  key={day}
+                  style={[
+                    styles.scatterPoint,
+                    { left: `${xPosition}%`, bottom: `${yPosition}%` },
+                  ]}
+                />
+              );
+            })}
+          </View>
+          <View style={styles.scatterXTicks}>
+            {dayTicks.map((day) => (
+              <View key={day} style={styles.scatterTickRow}>
+                <Text style={styles.scatterTickText}>{day}</Text>
+              </View>
+            ))}
+          </View>
+          <Text style={styles.scatterXAxisLabel}>Days</Text>
+        </View>
+      </View>
+      <View style={styles.scatterLegend}>
+        <View style={styles.scatterLegendDot} />
+        <Text style={styles.scatterLegendText}>Sample measurement</Text>
+      </View>
+      <Text style={styles.scatterScaleNote}>Y-axis range: 0.1–0.7 meters</Text>
     </View>
   );
 }
@@ -1769,7 +1866,7 @@ export default function App() {
     }
   }
 
-  const pages = ['Home', 'Map', 'AI', 'Feedback', ...(isAdminUser ? ['Users'] : [])];
+  const pages = ['Home', 'Map', 'Data', 'AI', 'Feedback', ...(isAdminUser ? ['Users'] : [])];
   const filteredAdminUsers = adminUsers.filter(
     (adminUser) => adminUserFilter === 'all' || adminUser.role === adminUserFilter,
   );
@@ -1996,6 +2093,14 @@ export default function App() {
                     </Pressable>
                   </View>
                 ))}
+              </>
+            ) : null}
+
+            {activePage === 'Data' ? (
+              <>
+                <Text style={styles.brand}>TEANECK CREEK CONSERVANCY</Text>
+                <Text style={styles.title}>Data</Text>
+                <PlantHeightScatterPlot />
               </>
             ) : null}
 
@@ -2721,6 +2826,126 @@ const styles = StyleSheet.create({
     color: '#A12A24',
     fontSize: 12,
     marginTop: 6,
+  },
+  scatterChartCard: {
+    backgroundColor: '#FFFFFF',
+    borderColor: '#D5DED5',
+    borderRadius: 10,
+    borderWidth: 1,
+    marginBottom: 16,
+    padding: 16,
+  },
+  scatterChartCaption: {
+    color: '#53665A',
+    fontSize: 13,
+    lineHeight: 18,
+    marginTop: 6,
+  },
+  scatterChart: {
+    flexDirection: 'row',
+    marginTop: 20,
+  },
+  scatterYAxisLabelContainer: {
+    alignItems: 'center',
+    height: 220,
+    justifyContent: 'center',
+    width: 24,
+  },
+  scatterYAxisLabel: {
+    color: '#263D30',
+    fontSize: 12,
+    fontWeight: '600',
+    position: 'absolute',
+    textAlign: 'center',
+    transform: [{ rotate: '-90deg' }],
+    width: 220,
+  },
+  scatterYTicks: {
+    height: 220,
+    justifyContent: 'space-between',
+    paddingVertical: 0,
+    width: 32,
+  },
+  scatterTickRow: {
+    alignItems: 'center',
+    flex: 1,
+    justifyContent: 'center',
+  },
+  scatterTickText: {
+    color: '#53665A',
+    fontSize: 11,
+  },
+  scatterPlotColumn: {
+    flex: 1,
+  },
+  scatterPlotArea: {
+    borderBottomColor: '#7B8A7F',
+    borderBottomWidth: 1,
+    borderLeftColor: '#7B8A7F',
+    borderLeftWidth: 1,
+    height: 220,
+    marginHorizontal: 8,
+    overflow: 'visible',
+    position: 'relative',
+  },
+  scatterHorizontalGrid: {
+    backgroundColor: '#E4EAE4',
+    height: 1,
+    left: 0,
+    position: 'absolute',
+    right: 0,
+  },
+  scatterVerticalGrid: {
+    backgroundColor: '#E4EAE4',
+    bottom: 0,
+    position: 'absolute',
+    top: 0,
+    width: 1,
+  },
+  scatterPoint: {
+    backgroundColor: '#286343',
+    borderColor: '#FFFFFF',
+    borderRadius: 7,
+    borderWidth: 2,
+    height: 14,
+    position: 'absolute',
+    transform: [{ translateX: -7 }, { translateY: -7 }],
+    width: 14,
+  },
+  scatterXTicks: {
+    flexDirection: 'row',
+    height: 26,
+    marginHorizontal: 8,
+  },
+  scatterXAxisLabel: {
+    color: '#263D30',
+    fontSize: 13,
+    fontWeight: '600',
+    marginTop: 2,
+    textAlign: 'center',
+  },
+  scatterLegend: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'center',
+    marginTop: 14,
+  },
+  scatterLegendDot: {
+    backgroundColor: '#286343',
+    borderRadius: 5,
+    height: 10,
+    marginRight: 7,
+    width: 10,
+  },
+  scatterLegendText: {
+    color: '#53665A',
+    fontSize: 12,
+  },
+  scatterScaleNote: {
+    color: '#7B8A7F',
+    fontSize: 11,
+    marginTop: 8,
+    textAlign: 'center',
   },
   trailViewButton: {
     alignItems: 'center',
