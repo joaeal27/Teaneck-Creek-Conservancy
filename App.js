@@ -3,6 +3,13 @@ import * as ImagePicker from 'expo-image-picker';
 import { Camera, Map as MapLibreMap, Marker } from '@maplibre/maplibre-react-native';
 import { openDatabaseAsync } from 'expo-sqlite';
 import {
+  createUserWithEmailAndPassword,
+  getIdToken,
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  signOut,
+} from 'firebase/auth';
+import {
   Alert,
   ActivityIndicator,
   Image,
@@ -18,12 +25,8 @@ import {
   View,
 } from 'react-native';
 import length from '@turf/length';
+import { firebaseAuth } from './firebaseClient';
 
-const firebaseAuthEnabled = process.env.EXPO_PUBLIC_FIREBASE_ENABLED === 'true';
-const firebaseAuthModule = firebaseAuthEnabled
-  ? require('@react-native-firebase/auth')
-  : null;
-const firebaseAuth = firebaseAuthModule?.getAuth() ?? null;
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000';
 const sampleTrailLengthKm = length(
   {
@@ -327,10 +330,7 @@ function MapPinBuilder({
 }
 
 async function requestApi(path, options = {}, user = null) {
-  const token =
-    user && firebaseAuthModule
-      ? await firebaseAuthModule.getIdToken(user)
-      : null;
+  const token = user && firebaseAuth ? await getIdToken(user) : null;
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
     headers: {
@@ -598,11 +598,11 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!firebaseAuthModule || !firebaseAuth) {
+    if (!firebaseAuth) {
       return undefined;
     }
 
-    return firebaseAuthModule.onAuthStateChanged(firebaseAuth, setUser);
+    return onAuthStateChanged(firebaseAuth, setUser);
   }, []);
 
   useEffect(() => {
@@ -641,22 +641,14 @@ export default function App() {
 
     setIsSubmitting(true);
     try {
-      if (!firebaseAuthModule || !firebaseAuth) {
+      if (!firebaseAuth) {
         throw new Error('Firebase authentication is disabled for this build.');
       }
 
       if (isCreatingAccount) {
-        await firebaseAuthModule.createUserWithEmailAndPassword(
-          firebaseAuth,
-          trimmedEmail,
-          password,
-        );
+        await createUserWithEmailAndPassword(firebaseAuth, trimmedEmail, password);
       } else {
-        await firebaseAuthModule.signInWithEmailAndPassword(
-          firebaseAuth,
-          trimmedEmail,
-          password,
-        );
+        await signInWithEmailAndPassword(firebaseAuth, trimmedEmail, password);
       }
     } catch (error) {
       setErrorMessage(
@@ -672,11 +664,11 @@ export default function App() {
   async function handleSignOut() {
     setErrorMessage('');
     try {
-      if (!firebaseAuthModule || !firebaseAuth) {
+      if (!firebaseAuth) {
         throw new Error('Firebase authentication is disabled for this build.');
       }
 
-      await firebaseAuthModule.signOut(firebaseAuth);
+      await signOut(firebaseAuth);
     } catch {
       setErrorMessage('Could not sign out. Please try again.');
     }
