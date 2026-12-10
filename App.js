@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
-import { Camera, Map, Marker } from '@maplibre/maplibre-react-native';
+import { Camera, Map as MapLibreMap, Marker } from '@maplibre/maplibre-react-native';
 import { openDatabaseAsync } from 'expo-sqlite';
 import {
   Alert,
@@ -49,20 +49,24 @@ function TrailMap({
   onMapPress,
   onPinPress,
   onDismissPin,
+  onTogglePinVisibility,
   onRemovePin,
+  updatingPinId,
   children,
 }) {
   return (
     <>
       <View style={styles.mapContainer}>
-        <Map
+        <MapLibreMap
           androidView="texture"
           mapStyle="https://tiles.openfreemap.org/styles/liberty"
           onPress={onMapPress}
         >
           <Camera
-            centerCoordinate={[-74.0147, 40.8979]}
-            zoomLevel={13}
+            initialViewState={{
+              center: [-74.0147, 40.8979],
+              zoom: 13,
+            }}
           />
           {pins.map((pin) => (
             <Marker
@@ -91,7 +95,7 @@ function TrailMap({
               </View>
             </Marker>
           ) : null}
-        </Map>
+        </MapLibreMap>
         {selectedPin ? (
           <View style={styles.mapPinPopup}>
             {selectedPin.photoBase64 ? (
@@ -106,16 +110,40 @@ function TrailMap({
               <Text numberOfLines={1} style={styles.mapPinPopupTitle}>
                 {selectedPin.title}
               </Text>
+              <Text style={styles.mapPinVisibilityLabel}>
+                {selectedPin.visibility === 'public'
+                  ? 'Public · visible to everyone'
+                  : 'Private · only on this device'}
+              </Text>
               <Text numberOfLines={3} style={styles.mapPinPopupDescription}>
                 {selectedPin.description}
               </Text>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => onRemovePin(selectedPin)}
-                style={styles.mapPinPopupRemove}
-              >
-                <Text style={styles.removeButtonText}>Remove pin</Text>
-              </Pressable>
+              {selectedPin.visibility === 'private' || selectedPin.isOwner ? (
+                <>
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={updatingPinId === selectedPin.id}
+                    onPress={() => onTogglePinVisibility(selectedPin)}
+                    style={styles.mapPinPopupAction}
+                  >
+                    <Text style={styles.mapPinPopupActionText}>
+                      {updatingPinId === selectedPin.id
+                        ? 'Updating…'
+                        : selectedPin.visibility === 'public'
+                          ? 'Make private'
+                          : 'Make public'}
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={updatingPinId === selectedPin.id}
+                    onPress={() => onRemovePin(selectedPin)}
+                    style={styles.mapPinPopupRemove}
+                  >
+                    <Text style={styles.removeButtonText}>Remove pin</Text>
+                  </Pressable>
+                </>
+              ) : null}
             </View>
             <Pressable
               accessibilityLabel="Close pin details"
@@ -188,10 +216,13 @@ function MapPinBuilder({
   pinTitle,
   pinDescription,
   pinPhoto,
+  pinVisibility,
   mapPinError,
   isSavingMapPin,
   onTitleChange,
   onDescriptionChange,
+  onVisibilityChange,
+  onChooseLocation,
   onChoosePhoto,
   onSave,
 }) {
@@ -199,9 +230,18 @@ function MapPinBuilder({
     <>
       <Text style={styles.mapPinHelp}>
         {draftCoordinate
-          ? 'Pin location selected. Add details below.'
-          : 'Tap a location on the map to place a pin.'}
+          ? `Location selected (${draftCoordinate[1].toFixed(4)}, ${draftCoordinate[0].toFixed(4)}).`
+          : 'Choose a location on the map before saving.'}
       </Text>
+      {!draftCoordinate ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={onChooseLocation}
+          style={styles.secondaryButton}
+        >
+          <Text style={styles.secondaryButtonText}>Choose location on map</Text>
+        </Pressable>
+      ) : null}
       <TextInput
         onChangeText={onTitleChange}
         placeholder="Pin title"
@@ -217,6 +257,35 @@ function MapPinBuilder({
         style={[styles.input, styles.mapPinDescriptionInput]}
         value={pinDescription}
       />
+      <Text style={styles.label}>Who can see this pin?</Text>
+      <View style={styles.pinVisibilityOptions}>
+        {['private', 'public'].map((visibility) => (
+          <Pressable
+            accessibilityRole="radio"
+            accessibilityState={{ checked: pinVisibility === visibility }}
+            key={visibility}
+            onPress={() => onVisibilityChange(visibility)}
+            style={[
+              styles.pinVisibilityOption,
+              pinVisibility === visibility && styles.pinVisibilityOptionSelected,
+            ]}
+          >
+            <Text
+              style={[
+                styles.pinVisibilityOptionText,
+                pinVisibility === visibility && styles.pinVisibilityOptionTextSelected,
+              ]}
+            >
+              {visibility === 'private' ? 'Private' : 'Public'}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+      <Text style={styles.pinVisibilityHelp}>
+        {pinVisibility === 'public'
+          ? 'Public pins, including their location and photo, can be seen by everyone.'
+          : 'Private pins stay on this device and are not shared.'}
+      </Text>
       {pinPhoto ? (
         <Image
           accessibilityLabel="Selected map pin photo"
@@ -240,20 +309,11 @@ function MapPinBuilder({
       ) : null}
       <Pressable
         accessibilityRole="button"
-        disabled={
-          isSavingMapPin ||
-          !draftCoordinate ||
-          !pinTitle.trim() ||
-          !pinDescription.trim()
-        }
+        disabled={isSavingMapPin}
         onPress={onSave}
         style={[
           styles.primaryButton,
-          (isSavingMapPin ||
-            !draftCoordinate ||
-            !pinTitle.trim() ||
-            !pinDescription.trim()) &&
-            styles.disabledButton,
+          isSavingMapPin && styles.disabledButton,
         ]}
       >
         {isSavingMapPin ? (
@@ -279,7 +339,7 @@ async function requestApi(path, options = {}, user = null) {
       ...options.headers,
     },
   });
-  const result = await response.json();
+  const result = response.status === 204 ? {} : await response.json();
 
   if (!response.ok) {
     throw new Error(result.error ?? 'The request could not be completed.');
@@ -310,9 +370,25 @@ async function initializeSQLiteShowcaseDatabase() {
       photo_base64 TEXT NOT NULL,
       longitude REAL NOT NULL,
       latitude REAL NOT NULL,
+      visibility TEXT NOT NULL DEFAULT 'private',
+      remote_id TEXT,
+      owner_token TEXT,
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
   `);
+  const mapPinColumns = await showcaseDatabase.getAllAsync('PRAGMA table_info(map_pins)');
+  const existingMapPinColumns = new Set(mapPinColumns.map((column) => column.name));
+  if (!existingMapPinColumns.has('visibility')) {
+    await showcaseDatabase.execAsync(
+      "ALTER TABLE map_pins ADD COLUMN visibility TEXT NOT NULL DEFAULT 'private'",
+    );
+  }
+  if (!existingMapPinColumns.has('remote_id')) {
+    await showcaseDatabase.execAsync('ALTER TABLE map_pins ADD COLUMN remote_id TEXT');
+  }
+  if (!existingMapPinColumns.has('owner_token')) {
+    await showcaseDatabase.execAsync('ALTER TABLE map_pins ADD COLUMN owner_token TEXT');
+  }
 
   const seedMarker = await showcaseDatabase.getFirstAsync(
     'SELECT key FROM showcase_metadata WHERE key = ?',
@@ -360,26 +436,48 @@ async function removeSQLiteShowcaseTrail(id) {
 
 async function getSQLiteMapPins() {
   await initializeSQLiteShowcaseDatabase();
-  return showcaseDatabase.getAllAsync(
+  const pins = await showcaseDatabase.getAllAsync(
     `SELECT id, title, description, photo_mime AS photoMime,
-      photo_base64 AS photoBase64, longitude, latitude
+      photo_base64 AS photoBase64, longitude, latitude,
+      visibility, remote_id AS remoteId, owner_token AS ownerToken
      FROM map_pins ORDER BY id DESC`,
   );
+  return pins.map((pin) => ({ ...pin, isOwner: Boolean(pin.ownerToken) }));
 }
 
 async function addSQLiteMapPin(pin) {
   await initializeSQLiteShowcaseDatabase();
   await showcaseDatabase.runAsync(
     `INSERT INTO map_pins
-      (title, description, photo_mime, photo_base64, longitude, latitude)
-     VALUES (?, ?, ?, ?, ?, ?)`,
+      (title, description, photo_mime, photo_base64, longitude, latitude, visibility, remote_id, owner_token)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     pin.title,
     pin.description,
     pin.photoMime,
     pin.photoBase64,
     pin.longitude,
     pin.latitude,
+    pin.visibility ?? 'private',
+    pin.remoteId ?? null,
+    pin.ownerToken ?? null,
   );
+  return getSQLiteMapPins();
+}
+
+async function updateSQLiteMapPinSharing(id, visibility, remoteId = null, ownerToken = null) {
+  await initializeSQLiteShowcaseDatabase();
+  const result = await showcaseDatabase.runAsync(
+    `UPDATE map_pins
+     SET visibility = ?, remote_id = ?, owner_token = ?
+     WHERE id = ?`,
+    visibility,
+    remoteId,
+    ownerToken,
+    id,
+  );
+  if (result.changes === 0) {
+    throw new Error('This map pin no longer exists on this device.');
+  }
   return getSQLiteMapPins();
 }
 
@@ -411,6 +509,7 @@ function getAuthErrorMessage(code) {
 }
 
 export default function App() {
+  const mapPageScrollRef = useRef(null);
   const [user, setUser] = useState(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -440,9 +539,11 @@ export default function App() {
   const [pinTitle, setPinTitle] = useState('');
   const [pinDescription, setPinDescription] = useState('');
   const [pinPhoto, setPinPhoto] = useState(null);
+  const [pinVisibility, setPinVisibility] = useState('private');
   const [selectedMapPin, setSelectedMapPin] = useState(null);
   const [mapPinError, setMapPinError] = useState('');
   const [isSavingMapPin, setIsSavingMapPin] = useState(false);
+  const [updatingMapPinId, setUpdatingMapPinId] = useState(null);
   const [selectedRecommendedTrail, setSelectedRecommendedTrail] = useState(null);
   const [activePage, setActivePage] = useState('Home');
   const [feedbackText, setFeedbackText] = useState('');
@@ -450,14 +551,46 @@ export default function App() {
   const [feedbackError, setFeedbackError] = useState('');
   const [isSubmittingFeedback, setIsSubmittingFeedback] = useState(false);
 
+  async function loadMapPins(isCurrent = () => true) {
+    const localPins = await getSQLiteMapPins();
+    if (!isCurrent()) return;
+    setMapPins(localPins);
+
+    try {
+      const { mapPins: publicPins } = await requestApi('/api/map-pins');
+      if (!isCurrent()) return;
+      const localPinsByRemoteId = new Map(
+        localPins
+          .filter((pin) => pin.remoteId)
+          .map((pin) => [pin.remoteId, pin]),
+      );
+      const publicIds = new Set(publicPins.map((pin) => pin.id));
+      const sharedPins = publicPins.map((pin) => {
+        const localPin = localPinsByRemoteId.get(pin.id);
+        return {
+          ...pin,
+          id: localPin?.id ?? pin.id,
+          visibility: 'public',
+          remoteId: pin.id,
+          ownerToken: localPin?.ownerToken ?? null,
+          isOwner: Boolean(localPin?.ownerToken),
+        };
+      });
+      const privateOrUnsyncedPins = localPins.filter(
+        (pin) => pin.visibility !== 'public' || !pin.remoteId || !publicIds.has(pin.remoteId),
+      );
+      setMapPins([...sharedPins, ...privateOrUnsyncedPins]);
+      setMapPinError('');
+    } catch (error) {
+      setMapPinError(`Unable to load public pins: ${error.message}`);
+    }
+  }
+
   useEffect(() => {
     let isCurrent = true;
-    getSQLiteMapPins()
-      .then((pins) => {
-        if (isCurrent) setMapPins(pins);
-      })
+    loadMapPins(() => isCurrent)
       .catch((error) => {
-        if (isCurrent) setMapPinError(error.message);
+        if (isCurrent) setMapPinError(`Unable to load public pins: ${error.message}`);
       });
     return () => {
       isCurrent = false;
@@ -690,6 +823,11 @@ export default function App() {
     setSelectedMapPin(pin);
   }
 
+  function handleChooseMapPinLocation() {
+    setMapPinError('');
+    mapPageScrollRef.current?.scrollTo({ y: 0, animated: true });
+  }
+
   async function handleChooseMapPinPhoto() {
     setMapPinError('');
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -726,8 +864,12 @@ export default function App() {
   }
 
   async function handleSaveMapPin() {
-    if (!draftPinCoordinate || !pinTitle.trim() || !pinDescription.trim()) {
-      setMapPinError('Tap the map, then add a title and description.');
+    if (!draftPinCoordinate) {
+      setMapPinError('Choose a location on the map before saving.');
+      return;
+    }
+    if (!pinTitle.trim() || !pinDescription.trim()) {
+      setMapPinError('Add a title and description before saving.');
       return;
     }
 
@@ -741,12 +883,53 @@ export default function App() {
         photoBase64: pinPhoto?.base64 ?? '',
         longitude: draftPinCoordinate[0],
         latitude: draftPinCoordinate[1],
+        visibility: 'private',
       });
       setMapPins(pins);
+      const savedPin = pins[0];
+      setSelectedMapPin(savedPin);
+
+      if (pinVisibility === 'public') {
+        try {
+          const { mapPin, ownerToken } = await requestApi('/api/map-pins', {
+            method: 'POST',
+            body: JSON.stringify({
+              title: savedPin.title,
+              description: savedPin.description,
+              photoMime: savedPin.photoMime || null,
+              photoBase64: savedPin.photoBase64 || null,
+              longitude: savedPin.longitude,
+              latitude: savedPin.latitude,
+            }),
+          });
+          try {
+            await updateSQLiteMapPinSharing(savedPin.id, 'public', mapPin.id, ownerToken);
+          } catch (error) {
+            await requestApi(`/api/map-pins/${mapPin.id}`, {
+              method: 'DELETE',
+              body: JSON.stringify({ ownerToken }),
+            });
+            throw error;
+          }
+          await loadMapPins();
+          setSelectedMapPin({
+            ...mapPin,
+            id: savedPin.id,
+            visibility: 'public',
+            remoteId: mapPin.id,
+            ownerToken,
+            isOwner: true,
+          });
+        } catch (error) {
+          setMapPinError(`Pin saved privately because it could not be published: ${error.message}`);
+        }
+      }
+
       setDraftPinCoordinate(null);
       setPinTitle('');
       setPinDescription('');
       setPinPhoto(null);
+      setPinVisibility('private');
     } catch (error) {
       setMapPinError(error.message);
     } finally {
@@ -754,12 +937,85 @@ export default function App() {
     }
   }
 
+  async function handleToggleMapPinVisibility(pin) {
+    if (pin.visibility === 'public' && !pin.isOwner) {
+      return;
+    }
+
+    setUpdatingMapPinId(pin.id);
+    setMapPinError('');
+    try {
+      if (pin.visibility === 'public') {
+        await requestApi(`/api/map-pins/${pin.remoteId}`, {
+          method: 'DELETE',
+          body: JSON.stringify({ ownerToken: pin.ownerToken }),
+        });
+        const pins = await updateSQLiteMapPinSharing(pin.id, 'private');
+        setMapPins(pins);
+        setSelectedMapPin({
+          ...pin,
+          visibility: 'private',
+          remoteId: null,
+          ownerToken: null,
+          isOwner: false,
+        });
+      } else {
+        const { mapPin, ownerToken } = await requestApi('/api/map-pins', {
+          method: 'POST',
+          body: JSON.stringify({
+            title: pin.title,
+            description: pin.description,
+            photoMime: pin.photoMime || null,
+            photoBase64: pin.photoBase64 || null,
+            longitude: pin.longitude,
+            latitude: pin.latitude,
+          }),
+        });
+        try {
+          await updateSQLiteMapPinSharing(pin.id, 'public', mapPin.id, ownerToken);
+        } catch (error) {
+          await requestApi(`/api/map-pins/${mapPin.id}`, {
+            method: 'DELETE',
+            body: JSON.stringify({ ownerToken }),
+          });
+          throw error;
+        }
+        await loadMapPins();
+        setSelectedMapPin({
+          ...mapPin,
+          id: pin.id,
+          visibility: 'public',
+          remoteId: mapPin.id,
+          ownerToken,
+          isOwner: true,
+        });
+      }
+    } catch (error) {
+      setMapPinError(error.message);
+    } finally {
+      setUpdatingMapPinId(null);
+    }
+  }
+
   async function handleRemoveMapPin(pin) {
     try {
+      if (pin.visibility === 'public') {
+        if (!pin.isOwner || !pin.ownerToken) {
+          setMapPinError('Only the device that published this pin can remove it.');
+          return;
+        }
+        await requestApi(`/api/map-pins/${pin.remoteId}`, {
+          method: 'DELETE',
+          body: JSON.stringify({ ownerToken: pin.ownerToken }),
+        });
+      }
       const pins = await removeSQLiteMapPin(pin.id);
       setMapPins(pins);
       setSelectedMapPin(null);
       setMapPinError('');
+      if (pin.visibility === 'public') {
+        await loadMapPins();
+      }
     } catch (error) {
       setMapPinError(error.message);
     }
@@ -768,7 +1024,9 @@ export default function App() {
   function confirmRemoveMapPin(pin) {
     Alert.alert(
       'Remove map pin?',
-      `Remove "${pin.title}" from this device?`,
+      pin.visibility === 'public'
+        ? `Remove "${pin.title}" for everyone?`
+        : `Remove "${pin.title}" from this device?`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -833,6 +1091,7 @@ export default function App() {
         <ScrollView
           contentContainerStyle={styles.dashboardContent}
           keyboardShouldPersistTaps="handled"
+          ref={mapPageScrollRef}
         >
           <View style={styles.content}>
             {activePage === 'Home' ? (
@@ -885,20 +1144,25 @@ export default function App() {
                   onMapPress={handleMapPress}
                   onPinPress={handleMapPinPress}
                   onRemovePin={confirmRemoveMapPin}
+                  onTogglePinVisibility={handleToggleMapPinVisibility}
                   pins={mapPins}
                   selectedPin={selectedMapPin}
+                  updatingPinId={updatingMapPinId}
                 >
                   <MapPinBuilder
                     draftCoordinate={draftPinCoordinate}
                     isSavingMapPin={isSavingMapPin}
                     mapPinError={mapPinError}
+                    onChooseLocation={handleChooseMapPinLocation}
                     onChoosePhoto={handleChooseMapPinPhoto}
                     onDescriptionChange={setPinDescription}
                     onSave={handleSaveMapPin}
                     onTitleChange={setPinTitle}
+                    onVisibilityChange={setPinVisibility}
                     pinDescription={pinDescription}
                     pinPhoto={pinPhoto}
                     pinTitle={pinTitle}
+                    pinVisibility={pinVisibility}
                   />
                 </TrailMap>
 
@@ -1226,6 +1490,38 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     marginTop: 10,
   },
+  pinVisibilityOptions: {
+    flexDirection: 'row',
+    marginBottom: 6,
+  },
+  pinVisibilityOption: {
+    alignItems: 'center',
+    borderColor: '#B9C8BC',
+    borderRadius: 8,
+    borderWidth: 1,
+    marginRight: 8,
+    minWidth: 92,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
+  pinVisibilityOptionSelected: {
+    backgroundColor: '#E8F1EA',
+    borderColor: '#286343',
+  },
+  pinVisibilityOptionText: {
+    color: '#53665A',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  pinVisibilityOptionTextSelected: {
+    color: '#183B2A',
+  },
+  pinVisibilityHelp: {
+    color: '#53665A',
+    fontSize: 12,
+    lineHeight: 17,
+    marginBottom: 14,
+  },
   mapPinDescriptionInput: {
     minHeight: 88,
     textAlignVertical: 'top',
@@ -1266,11 +1562,30 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     paddingRight: 4,
   },
+  mapPinVisibilityLabel: {
+    color: '#286343',
+    fontSize: 11,
+    fontWeight: '600',
+    marginTop: 3,
+  },
   mapPinPopupDescription: {
     color: '#53665A',
     fontSize: 12,
     lineHeight: 16,
     marginTop: 3,
+  },
+  mapPinPopupAction: {
+    alignSelf: 'flex-start',
+    backgroundColor: '#E8F1EA',
+    borderRadius: 6,
+    marginTop: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  mapPinPopupActionText: {
+    color: '#286343',
+    fontSize: 12,
+    fontWeight: '700',
   },
   mapPinPopupRemove: {
     alignSelf: 'flex-start',

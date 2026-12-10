@@ -25,3 +25,17 @@ model Feedback {
 
   @@index([createdAt])
 }
+
+model PublicMapPin {
+  id          String   @id @default(uuid()) @db.Uuid
+  ownerToken  String   @unique @db.Uuid
+  title       String   @db.VarChar(120)
+  description String   @db.VarChar(2000)
+  photoMime   String?  @db.VarChar(100)
+  photoBase64 String?  @db.Text
+  longitude   Float    @db.DoublePrecision
+  latitude    Float    @db.DoublePrecision
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+}

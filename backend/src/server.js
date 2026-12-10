@@ -67,6 +67,128 @@ app.post('/api/feedback', async (request, response) => {
   }
 });
 
+app.get('/api/map-pins', async (_request, response) => {
+  try {
+    const mapPins = await prisma.publicMapPin.findMany({
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        title: true,
+        description: true,
+        photoMime: true,
+        photoBase64: true,
+        longitude: true,
+        latitude: true,
+        createdAt: true,
+      },
+    });
+    response.json({ mapPins });
+  } catch (error) {
+    console.error('Failed to load public map pins:', error);
+    response.status(500).json({ error: 'Unable to load public map pins.' });
+  }
+});
+
+app.post('/api/map-pins', async (request, response) => {
+  const { title, description, photoMime, photoBase64, longitude, latitude } =
+    request.body ?? {};
+
+  if (typeof title !== 'string' || title.trim().length === 0 || title.trim().length > 120) {
+    response.status(400).json({ error: 'Pin title must be between 1 and 120 characters.' });
+    return;
+  }
+  if (
+    typeof description !== 'string' ||
+    description.trim().length === 0 ||
+    description.trim().length > 2000
+  ) {
+    response.status(400).json({ error: 'Pin description must be between 1 and 2000 characters.' });
+    return;
+  }
+  if (
+    !Number.isFinite(longitude) ||
+    longitude < -180 ||
+    longitude > 180 ||
+    !Number.isFinite(latitude) ||
+    latitude < -90 ||
+    latitude > 90
+  ) {
+    response.status(400).json({ error: 'Pin location must contain valid coordinates.' });
+    return;
+  }
+
+  const hasPhoto = photoMime != null || photoBase64 != null;
+  if (
+    hasPhoto &&
+    (typeof photoBase64 !== 'string' ||
+      !['image/jpeg', 'image/png', 'image/webp'].includes(photoMime))
+  ) {
+    response.status(400).json({ error: 'Photo must be a JPEG, PNG, or WebP image.' });
+    return;
+  }
+  if (hasPhoto) {
+    const imageBuffer = Buffer.from(photoBase64, 'base64');
+    if (imageBuffer.length === 0 || imageBuffer.length > 10 * 1024 * 1024) {
+      response.status(400).json({ error: 'Photo must be no larger than 10 MB.' });
+      return;
+    }
+  }
+
+  try {
+    const ownerToken = randomUUID();
+    const mapPin = await prisma.publicMapPin.create({
+      data: {
+        ownerToken,
+        title: title.trim(),
+        description: description.trim(),
+        photoMime: hasPhoto ? photoMime : null,
+        photoBase64: hasPhoto ? photoBase64 : null,
+        longitude,
+        latitude,
+      },
+      select: {
+        id: true,
+        title: true,
+        description: true,
+        photoMime: true,
+        photoBase64: true,
+        longitude: true,
+        latitude: true,
+        createdAt: true,
+      },
+    });
+    response.status(201).json({ mapPin, ownerToken });
+  } catch (error) {
+    console.error('Failed to create public map pin:', error);
+    response.status(500).json({ error: 'Unable to publish map pin.' });
+  }
+});
+
+app.delete('/api/map-pins/:id', async (request, response) => {
+  const { ownerToken } = request.body ?? {};
+  if (typeof ownerToken !== 'string') {
+    response.status(403).json({ error: 'Only the device that published this pin can change it.' });
+    return;
+  }
+
+  try {
+    const mapPin = await prisma.publicMapPin.findUnique({
+      where: { id: request.params.id },
+      select: { ownerToken: true },
+    });
+    if (!mapPin || mapPin.ownerToken !== ownerToken) {
+      response.status(403).json({ error: 'Only the device that published this pin can change it.' });
+      return;
+    }
+
+    await prisma.publicMapPin.delete({ where: { id: request.params.id } });
+    response.status(204).end();
+  } catch (error) {
+    console.error('Failed to remove public map pin:', error);
+    response.status(500).json({ error: 'Unable to remove public map pin.' });
+  }
+});
+
 async function requireFirebaseUser(request, response, next) {
   if (!firebaseAuth) {
     response.status(503).json({ error: 'Firebase authentication is not configured.' });

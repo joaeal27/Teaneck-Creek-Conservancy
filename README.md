@@ -12,7 +12,7 @@ OrbStack runs the local Supabase containers. The Supabase stack provides Postgre
 1. Make sure OrbStack is running and Docker uses its context (`docker context show` should print `orbstack`).
 2. From the project root, run `supabase start`, then `supabase migration up` to create the private `trail-photos` bucket. Open Supabase Studio at `http://127.0.0.1:54323`.
 3. Copy `backend/.env.example` to `backend/.env` if needed. Set `DATABASE_URL` to `postgresql://postgres:postgres@127.0.0.1:54322/postgres?schema=public`. If `backend/.env` already exists, update only `DATABASE_URL` and keep your Firebase credentials. Do not commit credentials.
-4. From `backend/`, run `npm install`, `npm run db:generate`, and `npm run db:migrate:deploy` to create the trails and feedback tables in Supabase PostgreSQL.
+4. From `backend/`, run `npm install`, `npm run db:generate`, and `npm run db:migrate:deploy` to create the trails, feedback, and public map-pin tables in Supabase PostgreSQL.
 5. Start the API with `npm run dev`.
 6. In the project root, copy `.env.example` to `.env`. For the iOS Simulator, set `EXPO_PUBLIC_API_URL=http://localhost:3000`; use your computer's LAN IP when testing on a physical phone.
 7. Restart Expo with `npx expo start --dev-client`.
@@ -27,6 +27,8 @@ MapLibre React Native is installed for map views. After changing native dependen
 The map includes a read-only Turf.js example that measures a sample GeoJSON trail line. Prisma is already integrated in `backend/` and manages the PostgreSQL trail records; this example does not change or save trail data.
 
 Feedback submitted in the app is saved by the API to the PostgreSQL `Feedback` table. To review submissions locally, run `cd backend && npm run db:studio` and open the Prisma Studio URL; for hosted Supabase, use that project's Studio Table Editor. Apply the new migration with `cd backend && npm run db:migrate:deploy` after setting `DATABASE_URL`.
+
+Map pins default to private and are stored only in the app's on-device SQLite database. Choosing **Public** publishes the pin's title, description, coordinates, and optional photo to the PostgreSQL `PublicMapPin` table; these pins are visible to everyone. The device that published a pin can make it private again or remove it for everyone. Public pin records can be reviewed in Prisma Studio or the Supabase Table Editor.
 
 Use `supabase status` to see the local service URLs and keys. Keep service-role keys on the backend; never put them in Expo `EXPO_PUBLIC_*` variables. The signed-in trail form reads and writes trail records through the API; adding a photo additionally requires the private Storage bucket and S3 credentials.
 If you run `supabase db reset`, re-run `cd backend && npm run db:migrate:deploy` to restore the Prisma-managed trail table.
