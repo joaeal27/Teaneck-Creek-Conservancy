@@ -35,6 +35,12 @@ import length from '@turf/length';
 import { firebaseAuth } from './firebaseClient';
 
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000';
+const DISPLAY_ADMIN_EMAILS = new Set(
+  (process.env.EXPO_PUBLIC_ADMIN_USER_EMAILS ?? '')
+    .split(',')
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean),
+);
 const SAMPLE_PARK_BOUNDS = [-74.020, 40.894, -74.008, 40.904];
 const SAMPLE_PARK_BOUNDARY = {
   type: 'Feature',
@@ -1866,7 +1872,18 @@ export default function App() {
     }
   }
 
-  const pages = ['Home', 'Map', 'Data', 'AI', 'Feedback', ...(isAdminUser ? ['Users'] : [])];
+  const isDisplayAdmin = Boolean(
+    user?.email &&
+      DISPLAY_ADMIN_EMAILS.has(user.email.trim().toLowerCase()),
+  );
+  const pages = [
+    'Home',
+    'Map',
+    ...(isDisplayAdmin ? ['Data'] : []),
+    'AI',
+    'Feedback',
+    ...(isAdminUser ? ['Users'] : []),
+  ];
   const filteredAdminUsers = adminUsers.filter(
     (adminUser) => adminUserFilter === 'all' || adminUser.role === adminUserFilter,
   );
@@ -1875,6 +1892,12 @@ export default function App() {
     admin: adminUsers.filter((adminUser) => adminUser.role === 'admin').length,
     visitor: adminUsers.filter((adminUser) => adminUser.role === 'visitor').length,
   };
+
+  useEffect(() => {
+    if (!isDisplayAdmin && activePage === 'Data') {
+      setActivePage('Home');
+    }
+  }, [activePage, isDisplayAdmin]);
 
   if (!isAuthReady) {
     return (
@@ -1935,9 +1958,19 @@ export default function App() {
               <>
                 <Text style={styles.brand}>TEANECK CREEK CONSERVANCY</Text>
                 <Text style={styles.title}>Welcome to Teaneck Creek Conservancy</Text>
+                <View style={styles.adminCheckerCard}>
+                  <Text style={styles.cardTitle}>Admin checker</Text>
+                  <Text style={styles.adminCheckerRole}>
+                    Account type: {isGuest ? 'Guest' : isDisplayAdmin ? 'Admin' : 'Visitor'}
+                  </Text>
+                  <Text style={styles.adminCheckerNote}>
+                    Display-only check based on the account email. It does not grant
+                    or enforce access to admin features.
+                  </Text>
+                </View>
                 {adminAccessError ? (
-                  <Text accessibilityRole="alert" style={styles.error}>
-                    Unable to check admin access: {adminAccessError}
+                  <Text accessibilityRole="alert" style={styles.adminCheckerWarning}>
+                    Server-side admin access is not verified: {adminAccessError}
                   </Text>
                 ) : null}
 
@@ -2096,7 +2129,7 @@ export default function App() {
               </>
             ) : null}
 
-            {activePage === 'Data' ? (
+            {activePage === 'Data' && isDisplayAdmin ? (
               <>
                 <Text style={styles.brand}>TEANECK CREEK CONSERVANCY</Text>
                 <Text style={styles.title}>Data</Text>
@@ -2763,6 +2796,32 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     marginBottom: 12,
     padding: 16,
+  },
+  adminCheckerCard: {
+    backgroundColor: '#FFFFFF',
+    borderColor: '#D5DED5',
+    borderRadius: 10,
+    borderWidth: 1,
+    marginBottom: 16,
+    padding: 16,
+  },
+  adminCheckerRole: {
+    color: '#286343',
+    fontSize: 14,
+    fontWeight: '700',
+    marginTop: 8,
+  },
+  adminCheckerNote: {
+    color: '#53665A',
+    fontSize: 12,
+    lineHeight: 17,
+    marginTop: 6,
+  },
+  adminCheckerWarning: {
+    color: '#8A5A00',
+    fontSize: 13,
+    lineHeight: 18,
+    marginBottom: 12,
   },
   adminUserFilterRow: {
     flexDirection: 'row',
