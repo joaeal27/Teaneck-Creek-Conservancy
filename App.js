@@ -1093,6 +1093,14 @@ export default function App() {
   const [feedbackStatus, setFeedbackStatus] = useState('');
   const [feedbackError, setFeedbackError] = useState('');
   const [isSubmittingFeedback, setIsSubmittingFeedback] = useState(false);
+  const [aiDraftMessage, setAiDraftMessage] = useState('');
+  const [aiMessages, setAiMessages] = useState([
+    {
+      id: 'sample-welcome',
+      sender: 'ai',
+      text: 'Hi! I can help you explore trails, wildlife, and conservancy events. What would you like to know?',
+    },
+  ]);
 
   async function loadMapPins(isCurrent = () => true) {
     const localPins = await getSQLiteMapPins();
@@ -1872,6 +1880,17 @@ export default function App() {
     }
   }
 
+  function handleSendAiMessage() {
+    const message = aiDraftMessage.trim();
+    if (!message) return;
+
+    setAiMessages((current) => [
+      ...current,
+      { id: `local-${current.length}`, sender: 'user', text: message },
+    ]);
+    setAiDraftMessage('');
+  }
+
   const isDisplayAdmin = Boolean(
     user?.email &&
       DISPLAY_ADMIN_EMAILS.has(user.email.trim().toLowerCase()),
@@ -2141,11 +2160,72 @@ export default function App() {
               <>
                 <Text style={styles.brand}>TEANECK CREEK CONSERVANCY</Text>
                 <Text style={styles.title}>AI Guide</Text>
-                <View style={styles.featureCard}>
-                  <Text style={styles.trailDescription}>
-                    AI-powered trail guidance is coming soon. Ask about trails, wildlife,
-                    accessibility, and conservancy events here in the future.
+                <View style={styles.aiChatCard}>
+                  <Text style={styles.aiChatNotice}>
+                    Demo chat only. Messages stay on this screen; no AI response is generated.
                   </Text>
+                  <View style={styles.aiMessageList}>
+                    {aiMessages.map((message) => {
+                      const isAssistantMessage = message.sender === 'ai';
+                      return (
+                        <View
+                          key={message.id}
+                          style={[
+                            styles.aiMessageBubble,
+                            isAssistantMessage
+                              ? styles.aiAssistantBubble
+                              : styles.aiUserBubble,
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.aiMessageSender,
+                              isAssistantMessage
+                                ? styles.aiAssistantMessageText
+                                : styles.aiUserMessageText,
+                            ]}
+                          >
+                            {isAssistantMessage ? 'AI Guide · sample' : 'You'}
+                          </Text>
+                          <Text
+                            style={[
+                              styles.aiMessageText,
+                              isAssistantMessage
+                                ? styles.aiAssistantMessageText
+                                : styles.aiUserMessageText,
+                            ]}
+                          >
+                            {message.text}
+                          </Text>
+                        </View>
+                      );
+                    })}
+                  </View>
+                  <View style={styles.aiComposer}>
+                    <TextInput
+                      accessibilityLabel="Write a message"
+                      maxLength={500}
+                      onChangeText={setAiDraftMessage}
+                      onSubmitEditing={handleSendAiMessage}
+                      placeholder="Write a message..."
+                      placeholderTextColor="#7B8A7F"
+                      returnKeyType="send"
+                      style={styles.aiComposerInput}
+                      value={aiDraftMessage}
+                    />
+                    <Pressable
+                      accessibilityLabel="Send message"
+                      accessibilityRole="button"
+                      disabled={!aiDraftMessage.trim()}
+                      onPress={handleSendAiMessage}
+                      style={[
+                        styles.aiSendButton,
+                        !aiDraftMessage.trim() && styles.disabledButton,
+                      ]}
+                    >
+                      <Text style={styles.aiSendButtonText}>Send</Text>
+                    </Pressable>
+                  </View>
                 </View>
               </>
             ) : null}
@@ -2796,6 +2876,87 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     marginBottom: 12,
     padding: 16,
+  },
+  aiChatCard: {
+    backgroundColor: '#FFFFFF',
+    borderColor: '#D5DED5',
+    borderRadius: 12,
+    borderWidth: 1,
+    marginBottom: 16,
+    padding: 14,
+  },
+  aiChatNotice: {
+    color: '#53665A',
+    fontSize: 12,
+    lineHeight: 17,
+    marginBottom: 14,
+  },
+  aiMessageList: {
+    marginBottom: 12,
+  },
+  aiMessageBubble: {
+    borderRadius: 14,
+    marginBottom: 10,
+    maxWidth: '90%',
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+  },
+  aiAssistantBubble: {
+    alignSelf: 'flex-start',
+    backgroundColor: '#EEF3ED',
+    borderBottomLeftRadius: 4,
+  },
+  aiUserBubble: {
+    alignSelf: 'flex-end',
+    backgroundColor: '#286343',
+    borderBottomRightRadius: 4,
+  },
+  aiMessageSender: {
+    fontSize: 11,
+    fontWeight: '700',
+    marginBottom: 4,
+  },
+  aiMessageText: {
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  aiAssistantMessageText: {
+    color: '#183B2A',
+  },
+  aiUserMessageText: {
+    color: '#FFFFFF',
+  },
+  aiComposer: {
+    alignItems: 'flex-end',
+    borderColor: '#D5DED5',
+    borderRadius: 10,
+    borderWidth: 1,
+    flexDirection: 'row',
+    padding: 5,
+  },
+  aiComposerInput: {
+    color: '#183B2A',
+    flex: 1,
+    fontSize: 15,
+    maxHeight: 110,
+    minHeight: 42,
+    paddingHorizontal: 9,
+    paddingVertical: 8,
+  },
+  aiSendButton: {
+    alignItems: 'center',
+    backgroundColor: '#286343',
+    borderRadius: 8,
+    justifyContent: 'center',
+    marginLeft: 6,
+    minHeight: 40,
+    minWidth: 58,
+    paddingHorizontal: 10,
+  },
+  aiSendButtonText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
   },
   adminCheckerCard: {
     backgroundColor: '#FFFFFF',
