@@ -41,61 +41,252 @@ const DISPLAY_ADMIN_EMAILS = new Set(
     .map((email) => email.trim().toLowerCase())
     .filter(Boolean),
 );
-const SAMPLE_PARK_BOUNDS = [-74.020, 40.894, -74.008, 40.904];
-const SAMPLE_PARK_BOUNDARY = {
+const TCC_MAP_BOUNDS = [-74.0135, 40.8718, -74.0063, 40.8766];
+const TCC_PARK_BOUNDARY = {
   type: 'Feature',
-  properties: { name: 'Sample park boundary' },
+  properties: { name: 'Approximate Teaneck Creek Park boundary' },
   geometry: {
     type: 'Polygon',
     coordinates: [[
-      [SAMPLE_PARK_BOUNDS[0], SAMPLE_PARK_BOUNDS[1]],
-      [SAMPLE_PARK_BOUNDS[2], SAMPLE_PARK_BOUNDS[1]],
-      [SAMPLE_PARK_BOUNDS[2], SAMPLE_PARK_BOUNDS[3]],
-      [SAMPLE_PARK_BOUNDS[0], SAMPLE_PARK_BOUNDS[3]],
-      [SAMPLE_PARK_BOUNDS[0], SAMPLE_PARK_BOUNDS[1]],
+      [-74.0124, 40.8759],
+      [-74.0112, 40.8762],
+      [-74.0092, 40.8763],
+      [-74.0075, 40.8757],
+      [-74.0069, 40.8748],
+      [-74.0069, 40.874],
+      [-74.0075, 40.8732],
+      [-74.0086, 40.8725],
+      [-74.01, 40.8721],
+      [-74.0113, 40.8723],
+      [-74.0121, 40.8731],
+      [-74.0127, 40.8743],
+      [-74.0129, 40.875],
+      [-74.0124, 40.8759],
     ]],
   },
 };
-const SAMPLE_PARK_TRAIL = {
-  type: 'Feature',
-  properties: { name: 'Sample park trail' },
-  geometry: {
-    type: 'LineString',
+const TCC_TRAILS = [
+  {
+    id: 'red',
+    name: 'Red Trail',
+    color: '#C82036',
     coordinates: [
-      [-74.0147, 40.8979],
-      [-74.0118, 40.8996],
-      [-74.009, 40.901],
+      [-74.0126, 40.8747],
+      [-74.0118, 40.8748],
+      [-74.0112, 40.8752],
+      [-74.0105, 40.875],
+      [-74.0103, 40.8745],
+      [-74.0108, 40.874],
+      [-74.0103, 40.8737],
+      [-74.0097, 40.8731],
+      [-74.0085, 40.8729],
+      [-74.0078, 40.8732],
+      [-74.0072, 40.8738],
+      [-74.0073, 40.8744],
+      [-74.0077, 40.8747],
     ],
   },
-};
-const SAMPLE_PARK_PLACES = [
   {
-    id: 'restrooms',
-    label: 'Restrooms',
-    icon: '🚻',
-    color: '#2674A6',
-    coordinates: [-74.0185, 40.9018],
+    id: 'blue',
+    name: 'Blue Trail',
+    color: '#245B70',
+    coordinates: [
+      [-74.0114, 40.8741],
+      [-74.011, 40.8754],
+      [-74.0102, 40.8758],
+      [-74.0092, 40.8759],
+      [-74.0083, 40.8758],
+      [-74.0075, 40.8753],
+      [-74.0072, 40.8747],
+      [-74.007, 40.874],
+    ],
   },
   {
-    id: 'art-museums',
-    label: 'Art museums',
+    id: 'green',
+    name: 'Green Trail',
+    color: '#187044',
+    coordinates: [
+      [-74.0125, 40.8745],
+      [-74.0115, 40.8745],
+      [-74.0109, 40.874],
+      [-74.0113, 40.8735],
+      [-74.0107, 40.8731],
+      [-74.01, 40.873],
+      [-74.0092, 40.8728],
+      [-74.0085, 40.8729],
+      [-74.008, 40.8732],
+    ],
+  },
+  {
+    id: 'seasonal',
+    name: 'Seasonal Trail',
+    color: '#A3B64D',
+    coordinates: [
+      [-74.011, 40.8739],
+      [-74.0103, 40.8739],
+      [-74.0097, 40.8737],
+      [-74.0094, 40.8733],
+      [-74.0099, 40.873],
+      [-74.0107, 40.8731],
+      [-74.011, 40.8739],
+    ],
+  },
+].map((trail) => ({
+  ...trail,
+  type: 'Feature',
+  properties: { name: trail.name, color: trail.color },
+  geometry: { type: 'LineString', coordinates: trail.coordinates },
+}));
+const TCC_PARK_PLACES = [
+  {
+    id: 'puffin-entrance',
+    label: 'Puffin Way Entrance',
+    icon: '🚪',
+    coordinates: [-74.011431, 40.874082],
+  },
+  {
+    id: 'fycke-entrance',
+    label: 'Fycke Lane Entrance',
+    icon: '🚪',
+    coordinates: [-74.00695, 40.87455],
+  },
+  {
+    id: 'butterfly-garden',
+    label: 'BCAS Butterfly Garden',
+    icon: '🌼',
+    coordinates: [-74.0117, 40.8745],
+  },
+  {
+    id: 'memorial-statue',
+    label: 'Perry Rosenstein Memorial Statue',
+    icon: '🗿',
+    coordinates: [-74.0119, 40.875],
+  },
+  {
+    id: 'stormwater-cascades',
+    label: 'Green Stormwater Cascades',
+    icon: '💧',
+    coordinates: [-74.0113, 40.8755],
+  },
+  {
+    id: 'native-plant-garden',
+    label: 'Dr. Ben Burton Native Plant Garden',
+    icon: '🌿',
+    coordinates: [-74.011253, 40.8735353],
+  },
+  {
+    id: 'founders-tree',
+    label: "Founder's Tree",
+    icon: '🌳',
+    coordinates: [-74.0105, 40.8743],
+  },
+  {
+    id: 'frog-compass',
+    label: 'Frog Compass',
+    icon: '🐸',
+    coordinates: [-74.0119, 40.8742],
+  },
+  {
+    id: 'hawk-hill',
+    label: 'Hawk Hill',
+    icon: '🦅',
+    coordinates: [-74.012, 40.8738],
+  },
+  {
+    id: 'woodland-peace-garden',
+    label: 'Woodland Peace Garden',
+    icon: '🌿',
+    coordinates: [-74.0112, 40.8734],
+  },
+  {
+    id: 'stormwater-pools',
+    label: 'Green Stormwater Pools',
+    icon: '💧',
+    coordinates: [-74.008, 40.8758],
+  },
+  {
+    id: 'dragonfly-pond',
+    label: 'Dragonfly Pond',
+    icon: '💧',
+    coordinates: [-74.0089444, 40.8743843],
+  },
+  {
+    id: 'peace-labyrinth',
+    label: 'Lenape Turtle Peace Labyrinth',
+    icon: '🪨',
+    coordinates: [-74.0091959, 40.8736168],
+  },
+  {
+    id: 'five-pipes',
+    label: 'Five Pipes',
+    icon: '🪨',
+    coordinates: [-74.007534, 40.8749753],
+  },
+  {
+    id: 'turtle-pond',
+    label: 'Turtle Pond',
+    icon: '💧',
+    coordinates: [-74.0101, 40.8727],
+  },
+  {
+    id: 'mallard-marsh',
+    label: 'Mallard Marsh',
+    icon: '💧',
+    coordinates: [-74.0077, 40.8742],
+  },
+  {
+    id: 'egret-bench',
+    label: 'Egret Bench',
+    icon: '🪑',
+    coordinates: [-74.00695, 40.8747],
+  },
+  {
+    id: 'fycke-bridge',
+    label: 'Fycke Lane Bridge',
+    icon: '🌉',
+    coordinates: [-74.0071, 40.8739],
+  },
+  {
+    id: 'outdoor-classroom',
+    label: 'Outdoor Classroom and Wetland Garden',
+    icon: '🌱',
+    coordinates: [-74.0071, 40.8742],
+  },
+  {
+    id: 'migration-mileposts',
+    label: 'Migration Mileposts',
+    icon: '🪶',
+    coordinates: [-74.0105, 40.8747],
+  },
+  {
+    id: 'reflection-mosaic',
+    label: 'Reflections Mosaic',
     icon: '🎨',
-    color: '#7A4BB7',
-    coordinates: [-74.0095, 40.9025],
+    coordinates: [-74.0078, 40.8752],
   },
   {
-    id: 'trails',
-    label: 'Trails',
-    icon: '🥾',
-    color: '#286343',
-    coordinates: [-74.0175, 40.897],
+    id: 'stormwater-canyon',
+    label: 'Stormwater Canyon',
+    icon: '💧',
+    coordinates: [-74.0117381, 40.8736168],
   },
   {
-    id: 'eating-areas',
-    label: 'Eating areas',
-    icon: '🍴',
-    color: '#C77A1A',
-    coordinates: [-74.0112, 40.8955],
+    id: 'boardwalk',
+    label: 'Boardwalk along historic trolley route',
+    icon: '🌉',
+    coordinates: [-74.009663, 40.8738545],
+  },
+  {
+    id: 'heritage-culvert',
+    label: 'Heritage Pointe Culvert',
+    icon: '🌉',
+    coordinates: [-74.0071747, 40.8750772],
+  },
+  {
+    id: 'five-pipes-culvert',
+    label: 'Cottonwood Forest Culvert',
+    icon: '🌉',
+    coordinates: [-74.0079293, 40.8731956],
   },
 ];
 const SAMPLE_PLANT_HEIGHTS = [
@@ -109,28 +300,26 @@ const SAMPLE_PLANT_HEIGHTS = [
 ];
 const PLANT_HEIGHT_TICKS = [0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1];
 
-function isWithinSamplePark(longitude, latitude) {
-  return (
-    longitude >= SAMPLE_PARK_BOUNDS[0] &&
-    longitude <= SAMPLE_PARK_BOUNDS[2] &&
-    latitude >= SAMPLE_PARK_BOUNDS[1] &&
-    latitude <= SAMPLE_PARK_BOUNDS[3]
-  );
+function isWithinTccPark(longitude, latitude) {
+  const ring = TCC_PARK_BOUNDARY.geometry.coordinates[0];
+  let isInside = false;
+
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i, i += 1) {
+    const [xi, yi] = ring[i];
+    const [xj, yj] = ring[j];
+    const crossesLatitude = (yi > latitude) !== (yj > latitude);
+    const crossesLongitude =
+      longitude < ((xj - xi) * (latitude - yi)) / (yj - yi) + xi;
+    if (crossesLatitude && crossesLongitude) {
+      isInside = !isInside;
+    }
+  }
+
+  return isInside;
 }
 
-const sampleTrailLengthKm = length(
-  {
-    type: 'Feature',
-    properties: {},
-    geometry: {
-      type: 'LineString',
-      coordinates: [
-        [-74.0147, 40.8979],
-        [-74.0118, 40.8996],
-        [-74.009, 40.901],
-      ],
-    },
-  },
+const approximateRedTrailLengthKm = length(
+  TCC_TRAILS[0],
   { units: 'kilometers' },
 ).toFixed(2);
 let showcaseDatabase;
@@ -159,6 +348,7 @@ function TrailMap({
   updatingPinId,
   children,
 }) {
+  const [selectedPlace, setSelectedPlace] = useState(null);
   const isEditingSelectedPin = selectedPin && editingPinId === selectedPin.id;
   const popupPhotoBase64 = isEditingSelectedPin
     ? editPinPhoto?.base64
@@ -173,75 +363,88 @@ function TrailMap({
         <MapLibreMap
           androidView="texture"
           mapStyle="https://tiles.openfreemap.org/styles/liberty"
-          onPress={onMapPress}
+          onPress={(event) => {
+            setSelectedPlace(null);
+            onMapPress(event);
+          }}
         >
           <Camera
             initialViewState={{
-              center: [-74.014, 40.899],
-              zoom: 14.2,
+              center: [-74.0099, 40.8742],
+              zoom: 16,
             }}
-            maxBounds={SAMPLE_PARK_BOUNDS}
+            maxBounds={TCC_MAP_BOUNDS}
             maxZoom={18}
-            minZoom={14}
+            minZoom={15.2}
           />
-          <GeoJSONSource id="sample-park-boundary" data={SAMPLE_PARK_BOUNDARY}>
+          <GeoJSONSource id="tcc-park-boundary" data={TCC_PARK_BOUNDARY}>
             <Layer
-              id="sample-park-fill"
+              id="tcc-park-fill"
               type="fill"
               paint={{
                 'fill-color': '#7EAB72',
-                'fill-opacity': 0.22,
+                'fill-opacity': 0.16,
               }}
             />
             <Layer
-              id="sample-park-outline"
+              id="tcc-park-outline"
               type="line"
               layout={{ 'line-join': 'round' }}
               paint={{
                 'line-color': '#286343',
-                'line-width': 3,
+                'line-width': 3.5,
               }}
             />
           </GeoJSONSource>
-          <GeoJSONSource id="sample-park-trail" data={SAMPLE_PARK_TRAIL}>
-            <Layer
-              id="sample-park-trail-casing"
-              type="line"
-              layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-              paint={{
-                'line-color': '#FFFFFF',
-                'line-width': 7,
-                'line-opacity': 0.9,
-              }}
-            />
-            <Layer
-              id="sample-park-trail-line"
-              type="line"
-              layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-              paint={{
-                'line-color': '#A36B32',
-                'line-width': 4,
-              }}
-            />
-          </GeoJSONSource>
-          {SAMPLE_PARK_PLACES.map((place) => (
+          {TCC_TRAILS.map((trail) => (
+            <GeoJSONSource key={trail.id} id={`tcc-trail-${trail.id}`} data={trail}>
+              <Layer
+                id={`tcc-trail-${trail.id}-casing`}
+                type="line"
+                layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+                paint={{
+                  'line-color': '#FFFFFF',
+                  'line-width': 7,
+                  'line-opacity': 0.9,
+                }}
+              />
+              <Layer
+                id={`tcc-trail-${trail.id}-line`}
+                type="line"
+                layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+                paint={{
+                  'line-color': trail.color,
+                  'line-width': 4,
+                  ...(trail.id === 'seasonal' ? { 'line-dasharray': [2, 1.5] } : {}),
+                }}
+              />
+            </GeoJSONSource>
+          ))}
+          {TCC_PARK_PLACES.map((place) => (
             <Marker
               key={place.id}
-              id={`sample-place-${place.id}`}
+              id={`tcc-place-${place.id}`}
               lngLat={place.coordinates}
+              onPress={() => {
+                setSelectedPlace(place);
+                onDismissPin();
+              }}
             >
-              <View
-                accessible
-                accessibilityLabel={`Sample ${place.label}`}
-                accessibilityRole="image"
-                style={[styles.samplePlaceMarker, { borderColor: place.color }]}
+              <Pressable
+                accessibilityLabel={`View ${place.label}`}
+                accessibilityRole="button"
+                onPress={() => {
+                  setSelectedPlace(place);
+                  onDismissPin();
+                }}
+                style={styles.tccPlaceMarker}
               >
-                <Text style={styles.samplePlaceIcon}>{place.icon}</Text>
-              </View>
+                <Text style={styles.tccPlaceIcon}>{place.icon}</Text>
+              </Pressable>
             </Marker>
           ))}
           {pins
-            .filter((pin) => isWithinSamplePark(pin.longitude, pin.latitude))
+            .filter((pin) => isWithinTccPark(pin.longitude, pin.latitude))
             .map((pin) => (
               <Marker
                 key={pin.id}
@@ -271,18 +474,35 @@ function TrailMap({
           ) : null}
         </MapLibreMap>
         <View pointerEvents="none" style={styles.mapBoundaryLegend}>
-          <Text style={styles.mapLegendTitle}>Sample park key</Text>
+          <Text style={styles.mapLegendTitle}>Teaneck Creek Park</Text>
           <View style={styles.mapLegendRow}>
             <View style={styles.parkBoundarySwatch} />
-            <Text style={styles.mapBoundaryLegendText}>Park boundary</Text>
+            <Text style={styles.mapBoundaryLegendText}>Approx. park boundary</Text>
           </View>
-          {SAMPLE_PARK_PLACES.map((place) => (
-            <View key={`legend-${place.id}`} style={styles.mapLegendRow}>
-              <Text style={styles.mapLegendIcon}>{place.icon}</Text>
-              <Text style={styles.mapBoundaryLegendText}>{place.label}</Text>
+          {TCC_TRAILS.map((trail) => (
+            <View key={`legend-${trail.id}`} style={styles.mapLegendRow}>
+              <View style={[styles.trailLegendSwatch, { backgroundColor: trail.color }]} />
+              <Text style={styles.mapBoundaryLegendText}>{trail.name}</Text>
             </View>
           ))}
+          <Text style={styles.mapPlacesHint}>Tap markers for site names</Text>
         </View>
+        {selectedPlace ? (
+          <View style={styles.mapPinPopup}>
+            <View style={styles.mapPinPopupContent}>
+              <Text style={styles.mapPinVisibilityLabel}>Approximate site location</Text>
+              <Text style={styles.mapPinPopupTitle}>{selectedPlace.label}</Text>
+            </View>
+            <Pressable
+              accessibilityLabel="Close site details"
+              accessibilityRole="button"
+              onPress={() => setSelectedPlace(null)}
+              style={styles.mapPinPopupClose}
+            >
+              <Text style={styles.mapPinPopupCloseText}>X</Text>
+            </Pressable>
+          </View>
+        ) : null}
         {selectedPin ? (
           <View style={styles.mapPinPopup}>
             {popupPhotoBase64 ? (
@@ -427,7 +647,8 @@ function TrailMap({
       </View>
       {children}
       <Text style={styles.mapCaption}>
-        Turf.js GeoJSON example: sample trail length is {sampleTrailLengthKm} km.
+        Approx. Red Trail trace: {approximateRedTrailLengthKm} km. Trail paths,
+        boundary, and site markers are traced from published maps, not surveyed.
       </Text>
     </>
   );
@@ -1472,12 +1693,14 @@ export default function App() {
     if (!coordinate) {
       return;
     }
-    if (!isWithinSamplePark(coordinate[0], coordinate[1])) {
+    if (!isWithinTccPark(coordinate[0], coordinate[1])) {
       setDraftPinCoordinate(null);
       setSelectedMapPin(null);
       setEditingMapPinId(null);
       setEditPinPhoto(null);
-      setMapPinError('Choose a location inside the sample park boundary.');
+      setMapPinError(
+        'Choose a location inside the approximate Teaneck Creek Park boundary.',
+      );
       return;
     }
     const tappedExistingPin = mapPins.some((pin) => (
@@ -1579,8 +1802,10 @@ export default function App() {
       setMapPinError('Choose a location on the map before saving.');
       return;
     }
-    if (!isWithinSamplePark(draftPinCoordinate[0], draftPinCoordinate[1])) {
-      setMapPinError('Choose a location inside the sample park boundary.');
+    if (!isWithinTccPark(draftPinCoordinate[0], draftPinCoordinate[1])) {
+      setMapPinError(
+        'Choose a location inside the approximate Teaneck Creek Park boundary.',
+      );
       return;
     }
     if (!pinTitle.trim() || !pinDescription.trim()) {
@@ -2595,11 +2820,21 @@ const styles = StyleSheet.create({
     height: 3,
     width: 18,
   },
+  trailLegendSwatch: {
+    borderRadius: 2,
+    height: 4,
+    width: 18,
+  },
   mapBoundaryLegendText: {
     color: '#286343',
     fontSize: 12,
     fontWeight: '600',
     lineHeight: 18,
+  },
+  mapPlacesHint: {
+    color: '#53665A',
+    fontSize: 10,
+    marginTop: 2,
   },
   mapCaption: {
     color: '#53665A',
@@ -2621,7 +2856,7 @@ const styles = StyleSheet.create({
     shadowRadius: 3,
     width: 28,
   },
-  samplePlaceMarker: {
+  tccPlaceMarker: {
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
     borderRadius: 18,
@@ -2634,7 +2869,7 @@ const styles = StyleSheet.create({
     shadowRadius: 3,
     width: 36,
   },
-  samplePlaceIcon: {
+  tccPlaceIcon: {
     fontSize: 17,
     lineHeight: 21,
   },
