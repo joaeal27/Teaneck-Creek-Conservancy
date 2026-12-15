@@ -43,6 +43,9 @@ const DISPLAY_ADMIN_EMAILS = new Set(
     .filter(Boolean),
 );
 const TCC_MAP_BOUNDS = [-74.0135, 40.8718, -74.0063, 40.8766];
+const MIN_TCC_MAP_ZOOM = 15.2;
+const MAX_TCC_MAP_ZOOM = 18;
+const INITIAL_TCC_MAP_ZOOM = 16;
 const TCC_PARK_BOUNDARY = {
   type: 'Feature',
   properties: { name: 'Approximate Teaneck Creek Park boundary' },
@@ -336,6 +339,14 @@ function isWithinTccPark(longitude, latitude) {
   return isInside;
 }
 
+function distanceBetweenCoordinatesMeters(first, second) {
+  const averageLatitudeRadians = ((first[1] + second[1]) / 2) * (Math.PI / 180);
+  const latitudeMeters = (first[1] - second[1]) * 111320;
+  const longitudeMeters =
+    (first[0] - second[0]) * 111320 * Math.cos(averageLatitudeRadians);
+  return Math.hypot(latitudeMeters, longitudeMeters);
+}
+
 const approximateRedTrailLengthKm = length(
   TCC_TRAILS[0],
   { units: 'kilometers' },
@@ -367,6 +378,9 @@ function TrailMap({
   children,
 }) {
   const [selectedPlace, setSelectedPlace] = useState(null);
+  const [mapZoom, setMapZoom] = useState(INITIAL_TCC_MAP_ZOOM);
+  const cameraRef = useRef(null);
+  const mapZoomRef = useRef(INITIAL_TCC_MAP_ZOOM);
   const isEditingSelectedPin = selectedPin && editingPinId === selectedPin.id;
   const popupPhotoBase64 = isEditingSelectedPin
     ? editPinPhoto?.base64
@@ -375,6 +389,74 @@ function TrailMap({
     ? editPinPhoto?.mimeType
     : selectedPin?.photoMime;
 
+  function handleMapTap(event) {
+    const coordinate = event?.nativeEvent?.lngLat ?? event?.lngLat;
+    if (coordinate) {
+      const markers = [
+        ...TCC_PARK_PLACES.map((place) => ({
+          type: 'place',
+          coordinate: place.coordinates,
+          place,
+        })),
+        ...pins
+          .filter((pin) => isWithinTccPark(pin.longitude, pin.latitude))
+          .map((pin) => ({
+            type: 'pin',
+            coordinate: [pin.longitude, pin.latitude],
+            pin,
+          })),
+      ];
+      const nearestMarker = markers.reduce(
+        (closest, marker) => {
+          const distance = distanceBetweenCoordinatesMeters(
+            coordinate,
+            marker.coordinate,
+          );
+          return distance < closest.distance
+            ? { marker, distance }
+            : closest;
+        },
+        { marker: null, distance: Number.POSITIVE_INFINITY },
+      );
+
+      if (nearestMarker.distance <= 18) {
+        setSelectedPlace(null);
+        if (nearestMarker.marker.type === 'place') {
+          setSelectedPlace(nearestMarker.marker.place);
+          onDismissPin();
+        } else {
+          onPinPress(nearestMarker.marker.pin);
+        }
+        return;
+      }
+    }
+
+    setSelectedPlace(null);
+    onMapPress(event);
+  }
+
+  function handleZoom(delta) {
+    const nextZoom = Math.max(
+      MIN_TCC_MAP_ZOOM,
+      Math.min(MAX_TCC_MAP_ZOOM, mapZoomRef.current + delta),
+    );
+    if (nextZoom === mapZoomRef.current) {
+      return;
+    }
+
+    mapZoomRef.current = nextZoom;
+    setMapZoom(nextZoom);
+    cameraRef.current?.zoomTo(nextZoom, { duration: 250 });
+  }
+
+  function handleRegionDidChange(event) {
+    const nextZoom = event?.nativeEvent?.zoom;
+    if (typeof nextZoom === 'number') {
+      mapZoomRef.current = nextZoom;
+      setMapZoom(nextZoom);
+    }
+  }
+
   return (
     <>
       <View style={styles.mapContainer}>
@@ -382,22 +464,22 @@ function TrailMap({
           androidView="texture"
           attribution
           mapStyle={tccHikingMapStyle}
-          onPress={(event) => {
-            setSelectedPlace(null);
-            onMapPress(event);
-          }}
+          onPress={handleMapTap}
+          onRegionDidChange={handleRegionDidChange}
         >
           <Camera
+            ref={cameraRef}
             initialViewState={{
               center: [-74.0099, 40.8742],
-              zoom: 16,
+              zoom: INITIAL_TCC_MAP_ZOOM,
             }}
             maxBounds={TCC_MAP_BOUNDS}
-            maxZoom={18}
-            minZoom={15.2}
+            maxZoom={MAX_TCC_MAP_ZOOM}
+            minZoom={MIN_TCC_MAP_ZOOM}
           />
-          <GeoJSONSource id="tcc-park-mask" data={TCC_PARK_MASK}>
+          <GeoJSONSource key="tcc-park-mask" id="tcc-park-mask" data={TCC_PARK_MASK}>
             <Layer
+              key="tcc-park-outside-mask"
               id="tcc-park-outside-mask"
               type="fill"
               paint={{
@@ -405,8 +487,13 @@ function TrailMap({
               }}
             />
           </GeoJSONSource>
-          <GeoJSONSource id="tcc-park-boundary" data={TCC_PARK_BOUNDARY}>
+          <GeoJSONSource
+            key="tcc-park-boundary"
+            id="tcc-park-boundary"
+            data={TCC_PARK_BOUNDARY}
+          >
             <Layer
+              key="tcc-park-fill"
               id="tcc-park-fill"
               type="fill"
               paint={{
@@ -415,6 +502,7 @@ function TrailMap({
               }}
             />
             <Layer
+              key="tcc-park-outline"
               id="tcc-park-outline"
               type="line"
               layout={{ 'line-join': 'round' }}
@@ -425,8 +513,13 @@ function TrailMap({
             />
           </GeoJSONSource>
           {TCC_TRAILS.map((trail) => (
-            <GeoJSONSource key={trail.id} id={`tcc-trail-${trail.id}`} data={trail}>
+            <GeoJSONSource
+              key={`tcc-trail-${trail.id}`}
+              id={`tcc-trail-${trail.id}`}
+              data={trail}
+            >
               <Layer
+                key={`tcc-trail-${trail.id}-casing`}
                 id={`tcc-trail-${trail.id}-casing`}
                 type="line"
                 layout={{ 'line-cap': 'round', 'line-join': 'round' }}
@@ -437,6 +530,7 @@ function TrailMap({
                 }}
               />
               <Layer
+                key={`tcc-trail-${trail.id}-line`}
                 id={`tcc-trail-${trail.id}-line`}
                 type="line"
                 layout={{ 'line-cap': 'round', 'line-join': 'round' }}
@@ -450,48 +544,45 @@ function TrailMap({
           ))}
           {TCC_PARK_PLACES.map((place) => (
             <Marker
-              key={place.id}
+              key={`tcc-place-${place.id}`}
               id={`tcc-place-${place.id}`}
               lngLat={place.coordinates}
-              onPress={() => {
+              accessibilityLabel={`View ${place.label}`}
+              accessibilityRole="button"
+              onPress={(event) => {
+                event.stopPropagation?.();
                 setSelectedPlace(place);
                 onDismissPin();
               }}
             >
-              <Pressable
-                accessibilityLabel={`View ${place.label}`}
-                accessibilityRole="button"
-                onPress={() => {
-                  setSelectedPlace(place);
-                  onDismissPin();
-                }}
-                style={styles.tccPlaceMarker}
-              >
+              <View pointerEvents="none" style={styles.tccPlaceMarker}>
                 <Text style={styles.tccPlaceIcon}>{place.icon}</Text>
-              </Pressable>
+              </View>
             </Marker>
           ))}
           {pins
             .filter((pin) => isWithinTccPark(pin.longitude, pin.latitude))
             .map((pin) => (
               <Marker
-                key={pin.id}
+                key={`pin-${pin.id}`}
                 id={`pin-${pin.id}`}
                 lngLat={[pin.longitude, pin.latitude]}
-                onPress={() => onPinPress(pin)}
+                accessibilityLabel={`Open details for ${pin.title}`}
+                accessibilityRole="button"
+                onPress={(event) => {
+                  event.stopPropagation?.();
+                  setSelectedPlace(null);
+                  onPinPress(pin);
+                }}
               >
-                <Pressable
-                  accessibilityLabel={`Open details for ${pin.title}`}
-                  accessibilityRole="button"
-                  onPress={() => onPinPress(pin)}
-                  style={styles.mapPinMarker}
-                >
+                <View pointerEvents="none" style={styles.mapPinMarker}>
                   <View style={styles.mapPinInner} />
-                </Pressable>
+                </View>
               </Marker>
             ))}
           {draftCoordinate ? (
             <Marker
+              key="draft-pin"
               id="draft-pin"
               lngLat={draftCoordinate}
             >
@@ -501,6 +592,32 @@ function TrailMap({
             </Marker>
           ) : null}
         </MapLibreMap>
+        <View style={styles.mapZoomControls}>
+          <Pressable
+            accessibilityLabel="Zoom in"
+            accessibilityRole="button"
+            disabled={mapZoom >= MAX_TCC_MAP_ZOOM}
+            onPress={() => handleZoom(1)}
+            style={[
+              styles.mapZoomButton,
+              mapZoom >= MAX_TCC_MAP_ZOOM && styles.mapZoomButtonDisabled,
+            ]}
+          >
+            <Text style={styles.mapZoomButtonText}>+</Text>
+          </Pressable>
+          <Pressable
+            accessibilityLabel="Zoom out"
+            accessibilityRole="button"
+            disabled={mapZoom <= MIN_TCC_MAP_ZOOM}
+            onPress={() => handleZoom(-1)}
+            style={[
+              styles.mapZoomButton,
+              mapZoom <= MIN_TCC_MAP_ZOOM && styles.mapZoomButtonDisabled,
+            ]}
+          >
+            <Text style={styles.mapZoomButtonText}>−</Text>
+          </Pressable>
+        </View>
         <View pointerEvents="none" style={styles.mapBoundaryLegend}>
           <Text style={styles.mapLegendTitle}>Teaneck Creek Park</Text>
           <View style={styles.mapLegendRow}>
@@ -2815,6 +2932,38 @@ const styles = StyleSheet.create({
     height: 280,
     overflow: 'hidden',
     position: 'relative',
+  },
+  mapZoomControls: {
+    gap: 8,
+    position: 'absolute',
+    right: 10,
+    top: 10,
+    zIndex: 2,
+  },
+  mapZoomButton: {
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderColor: '#D5DED5',
+    borderRadius: 8,
+    borderWidth: 1,
+    elevation: 3,
+    height: 42,
+    justifyContent: 'center',
+    shadowColor: '#183B2A',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.18,
+    shadowRadius: 2,
+    width: 42,
+  },
+  mapZoomButtonDisabled: {
+    opacity: 0.45,
+  },
+  mapZoomButtonText: {
+    color: '#183B2A',
+    fontSize: 26,
+    fontWeight: '600',
+    lineHeight: 30,
+    textAlign: 'center',
   },
   mapBoundaryLegend: {
     backgroundColor: 'rgba(255, 255, 255, 0.94)',
