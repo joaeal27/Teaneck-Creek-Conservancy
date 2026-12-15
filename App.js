@@ -1,6 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
-import { Camera, Map as MapLibreMap, Marker } from '@maplibre/maplibre-react-native';
+import {
+  Camera,
+  GeoJSONSource,
+  Layer,
+  Map as MapLibreMap,
+  Marker,
+} from '@maplibre/maplibre-react-native';
 import { openDatabaseAsync } from 'expo-sqlite';
 import {
   createUserWithEmailAndPassword,
@@ -26,6 +32,12 @@ import {
 } from 'react-native';
 import length from '@turf/length';
 import { firebaseAuth } from './firebaseClient';
+import {
+  tccHikingMapStyle,
+  tccMapBounds,
+  tccMapCenter,
+  tccTrailRoutes,
+} from './parkMapData';
 
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000';
 const sampleTrailLengthKm = length(
@@ -35,9 +47,9 @@ const sampleTrailLengthKm = length(
     geometry: {
       type: 'LineString',
       coordinates: [
-        [-74.0147, 40.8979],
-        [-74.0118, 40.8996],
-        [-74.009, 40.901],
+        [-74.01148, 40.8721334],
+        [-74.01119, 40.8725912],
+        [-74.0115664, 40.8732186],
       ],
     },
   },
@@ -62,15 +74,49 @@ function TrailMap({
       <View style={styles.mapContainer}>
         <MapLibreMap
           androidView="texture"
-          mapStyle="https://tiles.openfreemap.org/styles/liberty"
+          attribution
+          mapStyle={tccHikingMapStyle}
           onPress={onMapPress}
         >
           <Camera
             initialViewState={{
-              center: [-74.0147, 40.8979],
-              zoom: 13,
+              center: tccMapCenter,
+              zoom: 14.8,
             }}
+            maxBounds={tccMapBounds}
+            maxZoom={18}
+            minZoom={14.2}
           />
+          <GeoJSONSource id="park-trails" data={tccTrailRoutes}>
+            <Layer
+              id="park-trail-routes"
+              type="line"
+              layout={{
+                'line-cap': 'round',
+                'line-join': 'round',
+              }}
+              paint={{
+                'line-color': ['get', 'color'],
+                'line-width': ['interpolate', ['linear'], ['zoom'], 12, 2.5, 16, 4],
+              }}
+            />
+            <Layer
+              id="park-trail-labels"
+              type="symbol"
+              layout={{
+                'symbol-placement': 'line',
+                'text-field': ['get', 'name'],
+                'text-font': ['Noto Sans Regular'],
+                'text-size': 10,
+                'text-padding': 8,
+              }}
+              paint={{
+                'text-color': '#3C563E',
+                'text-halo-color': '#FFF9E9',
+                'text-halo-width': 1.5,
+              }}
+            />
+          </GeoJSONSource>
           {pins.map((pin) => (
             <Marker
               key={pin.id}
@@ -161,7 +207,8 @@ function TrailMap({
       </View>
       {children}
       <Text style={styles.mapCaption}>
-        Turf.js GeoJSON example: sample trail length is {sampleTrailLengthKm} km.
+        Red and green routes from OpenStreetMap · Turf.js sample trail length:{' '}
+        {sampleTrailLengthKm} km.
       </Text>
     </>
   );

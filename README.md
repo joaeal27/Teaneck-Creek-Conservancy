@@ -24,7 +24,7 @@ MapLibre React Native is installed for map views. After changing native dependen
 - iOS: `npx expo run:ios`
 - Android: `npx expo run:android`
 
-The map includes a read-only Turf.js example that measures a sample GeoJSON trail line. Prisma is already integrated in `backend/` and manages the PostgreSQL trail records; this example does not change or save trail data.
+The map is centered on Teaneck Creek Park and uses a restrained hiking-map style that emphasizes woodland, water, and walking trails instead of street navigation. Red and green trail routes are mapped as GeoJSON from OpenStreetMap; the map keeps the OpenStreetMap attribution control enabled. A read-only Turf.js example measures a sample GeoJSON trail line. Prisma is already integrated in `backend/` and manages the PostgreSQL trail records; this example does not change or save trail data.
 
 Feedback submitted in the app is saved by the API to the PostgreSQL `Feedback` table. To review submissions locally, run `cd backend && npm run db:studio` and open the Prisma Studio URL; for hosted Supabase, use that project's Studio Table Editor. Apply the new migration with `cd backend && npm run db:migrate:deploy` after setting `DATABASE_URL`.
 
