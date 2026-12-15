@@ -33,6 +33,7 @@ import {
 } from 'react-native';
 import length from '@turf/length';
 import { firebaseAuth } from './firebaseClient';
+import { tccHikingMapStyle } from './parkMapData';
 
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000';
 const DISPLAY_ADMIN_EMAILS = new Set(
@@ -63,6 +64,23 @@ const TCC_PARK_BOUNDARY = {
       [-74.0129, 40.875],
       [-74.0124, 40.8759],
     ]],
+  },
+};
+const TCC_PARK_MASK = {
+  type: 'Feature',
+  properties: {},
+  geometry: {
+    type: 'Polygon',
+    coordinates: [
+      [
+        [-74.04, 40.84],
+        [-73.98, 40.84],
+        [-73.98, 40.91],
+        [-74.04, 40.91],
+        [-74.04, 40.84],
+      ],
+      TCC_PARK_BOUNDARY.geometry.coordinates[0],
+    ],
   },
 };
 const TCC_TRAILS = [
@@ -362,7 +380,8 @@ function TrailMap({
       <View style={styles.mapContainer}>
         <MapLibreMap
           androidView="texture"
-          mapStyle="https://tiles.openfreemap.org/styles/liberty"
+          attribution
+          mapStyle={tccHikingMapStyle}
           onPress={(event) => {
             setSelectedPlace(null);
             onMapPress(event);
@@ -377,6 +396,15 @@ function TrailMap({
             maxZoom={18}
             minZoom={15.2}
           />
+          <GeoJSONSource id="tcc-park-mask" data={TCC_PARK_MASK}>
+            <Layer
+              id="tcc-park-outside-mask"
+              type="fill"
+              paint={{
+                'fill-color': '#EEF0DF',
+              }}
+            />
+          </GeoJSONSource>
           <GeoJSONSource id="tcc-park-boundary" data={TCC_PARK_BOUNDARY}>
             <Layer
               id="tcc-park-fill"
@@ -648,7 +676,7 @@ function TrailMap({
       {children}
       <Text style={styles.mapCaption}>
         Approx. Red Trail trace: {approximateRedTrailLengthKm} km. Trail paths,
-        boundary, and site markers are traced from published maps, not surveyed.
+        boundary, and site markers are approximate traces from published maps.
       </Text>
     </>
   );
