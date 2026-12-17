@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import {
   Camera,
@@ -6,6 +6,8 @@ import {
   Layer,
   Map as MapLibreMap,
   Marker,
+  OfflineManager,
+  RasterSource,
 } from '@maplibre/maplibre-react-native';
 import { openDatabaseAsync } from 'expo-sqlite';
 import {
@@ -33,7 +35,11 @@ import {
 } from 'react-native';
 import length from '@turf/length';
 import { firebaseAuth } from './firebaseClient';
-import { tccHikingMapStyle } from './parkMapData';
+import {
+  tccHikingMapStyle,
+  tccOfflineMapStyleUrl,
+  tccSatelliteTileUrl,
+} from './parkMapData';
 
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000';
 const DISPLAY_ADMIN_EMAILS = new Set(
@@ -43,6 +49,7 @@ const DISPLAY_ADMIN_EMAILS = new Set(
     .filter(Boolean),
 );
 const TCC_MAP_BOUNDS = [-74.0135, 40.8718, -74.0063, 40.8766];
+const TCC_OFFLINE_MAP_PACK = 'tcc-park-map-v1';
 const TCC_PARK_BOUNDARY = {
   type: 'Feature',
   properties: { name: 'Approximate Teaneck Creek Park boundary' },
@@ -367,6 +374,27 @@ function TrailMap({
   children,
 }) {
   const [selectedPlace, setSelectedPlace] = useState(null);
+  const [isSatelliteView, setIsSatelliteView] = useState(false);
+  const [offlineMapStatus, setOfflineMapStatus] = useState({
+    error: '',
+    percentage: 0,
+    state: 'checking',
+  });
+  const offlinePackRef = useRef(null);
+  const handleOfflineMapProgress = useCallback((_pack, status) => {
+    setOfflineMapStatus({
+      error: '',
+      percentage: status.percentage,
+      state: status.state === 'complete' ? 'ready' : 'downloading',
+    });
+  }, []);
+  const handleOfflineMapError = useCallback((_pack, error) => {
+    setOfflineMapStatus({
+      error: error.message,
+      percentage: 0,
+      state: 'error',
+    });
+  }, []);
   const isEditingSelectedPin = selectedPin && editingPinId === selectedPin.id;
   const popupPhotoBase64 = isEditingSelectedPin
     ? editPinPhoto?.base64
@@ -374,6 +402,131 @@ function TrailMap({
   const popupPhotoMime = isEditingSelectedPin
     ? editPinPhoto?.mimeType
     : selectedPin?.photoMime;
+
+  useEffect(() => {
+    let isMounted = true;
+    let observedPackId;
+
+    const restoreOfflineMapStatus = async () => {
+      const packs = await OfflineManager.getPacks();
+      const pack = packs.find(
+        (candidate) => candidate.metadata.key === TCC_OFFLINE_MAP_PACK,
+      );
+      if (!isMounted) {
+        return;
+      }
+
+      if (!pack) {
+        setOfflineMapStatus({ error: '', percentage: 0, state: 'idle' });
+        return;
+      }
+
+      offlinePackRef.current = pack;
+      observedPackId = pack.id;
+      const status = await pack.status();
+      if (!isMounted) {
+        return;
+      }
+
+      if (status.state === 'complete') {
+        setOfflineMapStatus({ error: '', percentage: 100, state: 'ready' });
+        return;
+      }
+
+      await OfflineManager.addListener(
+        pack.id,
+        handleOfflineMapProgress,
+        handleOfflineMapError,
+      );
+      if (!isMounted) {
+        OfflineManager.removeListener(pack.id);
+        return;
+      }
+      setOfflineMapStatus({
+        error: '',
+        percentage: status.percentage,
+        state: status.state === 'active' ? 'downloading' : 'paused',
+      });
+    };
+
+    restoreOfflineMapStatus().catch((error) => {
+      if (isMounted) {
+        setOfflineMapStatus({
+          error: String(error),
+          percentage: 0,
+          state: 'error',
+        });
+      }
+    });
+
+    return () => {
+      isMounted = false;
+      if (observedPackId) {
+        OfflineManager.removeListener(observedPackId);
+      }
+    };
+  }, [handleOfflineMapError, handleOfflineMapProgress]);
+
+  const downloadOfflineMap = async () => {
+    if (offlineMapStatus.state === 'checking' || offlineMapStatus.state === 'downloading') {
+      return;
+    }
+
+    setOfflineMapStatus({ error: '', percentage: 0, state: 'downloading' });
+    try {
+      let pack = offlinePackRef.current;
+      if (!pack) {
+        const packs = await OfflineManager.getPacks();
+        pack = packs.find(
+          (candidate) => candidate.metadata.key === TCC_OFFLINE_MAP_PACK,
+        );
+      }
+
+      if (pack) {
+        offlinePackRef.current = pack;
+        const status = await pack.status();
+        if (status.state === 'complete') {
+          setOfflineMapStatus({ error: '', percentage: 100, state: 'ready' });
+          return;
+        }
+        await OfflineManager.addListener(
+          pack.id,
+          handleOfflineMapProgress,
+          handleOfflineMapError,
+        );
+        await pack.resume();
+      } else {
+        // OfflineManager needs a hosted style URL; this style shares the app's tile and glyph endpoints.
+        pack = await OfflineManager.createPack(
+          {
+            mapStyle: tccOfflineMapStyleUrl,
+            bounds: TCC_MAP_BOUNDS,
+            minZoom: 15,
+            maxZoom: 18,
+            metadata: { key: TCC_OFFLINE_MAP_PACK },
+          },
+          handleOfflineMapProgress,
+          handleOfflineMapError,
+        );
+        offlinePackRef.current = pack;
+      }
+    } catch (error) {
+      setOfflineMapStatus({
+        error: String(error),
+        percentage: 0,
+        state: 'error',
+      });
+    }
+  };
+
+  const offlineMapButtonLabel = {
+    checking: 'Checking offline map…',
+    downloading: `Saving map ${Math.round(offlineMapStatus.percentage)}%`,
+    error: 'Retry offline map download',
+    idle: 'Download offline map',
+    paused: 'Resume offline map download',
+    ready: 'Offline map ready',
+  }[offlineMapStatus.state];
 
   return (
     <>
@@ -396,6 +549,18 @@ function TrailMap({
             maxZoom={18}
             minZoom={15.2}
           />
+          <RasterSource
+            id="tcc-satellite"
+            attribution="Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community"
+            tileSize={256}
+            tiles={[tccSatelliteTileUrl]}
+          >
+            <Layer
+              id="tcc-satellite-imagery"
+              type="raster"
+              layout={{ visibility: isSatelliteView ? 'visible' : 'none' }}
+            />
+          </RasterSource>
           <GeoJSONSource id="tcc-park-mask" data={TCC_PARK_MASK}>
             <Layer
               id="tcc-park-outside-mask"
@@ -501,6 +666,52 @@ function TrailMap({
             </Marker>
           ) : null}
         </MapLibreMap>
+        <View style={styles.satelliteMapControl}>
+          <Pressable
+            accessibilityLabel={
+              isSatelliteView ? 'Show the regular hiking map' : 'Show satellite imagery'
+            }
+            accessibilityRole="button"
+            accessibilityState={{ selected: isSatelliteView }}
+            onPress={() => setIsSatelliteView((isSelected) => !isSelected)}
+            style={[
+              styles.offlineMapButton,
+              isSatelliteView && styles.satelliteMapButtonSelected,
+            ]}
+          >
+            <Text style={styles.offlineMapButtonText}>
+              {isSatelliteView ? 'Satellite view · On' : 'Satellite view · Off'}
+            </Text>
+          </Pressable>
+        </View>
+        <View style={styles.offlineMapControl}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{
+              disabled:
+                offlineMapStatus.state === 'checking' ||
+                offlineMapStatus.state === 'downloading' ||
+                offlineMapStatus.state === 'ready',
+            }}
+            disabled={
+              offlineMapStatus.state === 'checking' ||
+              offlineMapStatus.state === 'downloading' ||
+              offlineMapStatus.state === 'ready'
+            }
+            onPress={downloadOfflineMap}
+            style={[
+              styles.offlineMapButton,
+              offlineMapStatus.state === 'ready' && styles.offlineMapButtonReady,
+            ]}
+          >
+            <Text style={styles.offlineMapButtonText}>{offlineMapButtonLabel}</Text>
+          </Pressable>
+          {offlineMapStatus.error ? (
+            <Text accessibilityLiveRegion="polite" style={styles.offlineMapError}>
+              {offlineMapStatus.error}
+            </Text>
+          ) : null}
+        </View>
         <View pointerEvents="none" style={styles.mapBoundaryLegend}>
           <Text style={styles.mapLegendTitle}>Teaneck Creek Park</Text>
           <View style={styles.mapLegendRow}>
@@ -2815,6 +3026,49 @@ const styles = StyleSheet.create({
     height: 280,
     overflow: 'hidden',
     position: 'relative',
+  },
+  offlineMapControl: {
+    position: 'absolute',
+    right: 10,
+    top: 60,
+    width: 150,
+  },
+  satelliteMapControl: {
+    position: 'absolute',
+    right: 10,
+    top: 10,
+    width: 150,
+  },
+  satelliteMapButtonSelected: {
+    backgroundColor: '#DCE8CE',
+  },
+  offlineMapButton: {
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.96)',
+    borderColor: '#286343',
+    borderRadius: 8,
+    borderWidth: 1,
+    justifyContent: 'center',
+    minHeight: 40,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+  },
+  offlineMapButtonReady: {
+    backgroundColor: '#E8F0E4',
+  },
+  offlineMapButtonText: {
+    color: '#183B2A',
+    fontSize: 11,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  offlineMapError: {
+    backgroundColor: 'rgba(255, 255, 255, 0.96)',
+    borderRadius: 6,
+    color: '#9B2C2C',
+    fontSize: 10,
+    marginTop: 4,
+    padding: 5,
   },
   mapBoundaryLegend: {
     backgroundColor: 'rgba(255, 255, 255, 0.94)',
