@@ -318,6 +318,11 @@ const PIN_DATE_FILTERS = [
   { id: '30-days', label: 'Past month' },
   { id: 'older', label: 'Older' },
 ];
+const PIN_IMAGE_FILTERS = [
+  { id: 'all', label: 'Any image' },
+  { id: 'with-image', label: 'With image' },
+  { id: 'without-image', label: 'No image' },
+];
 const DAY_IN_MILLISECONDS = 24 * 60 * 60 * 1000;
 const SAMPLE_PLANT_HEIGHTS = [
   { day: 1, height: 0.12 },
@@ -394,6 +399,15 @@ function isPinInDateFilter(pin, filter, now = Date.now()) {
   return age <= filterDurations[filter];
 }
 
+function isPinInImageFilter(pin, filter) {
+  if (filter === 'all') {
+    return true;
+  }
+
+  const hasImage = typeof pin.photoBase64 === 'string' && pin.photoBase64.length > 0;
+  return filter === 'with-image' ? hasImage : !hasImage;
+}
+
 function formatMapPinCreatedAt(pin) {
   const createdAt = getMapPinCreatedAt(pin);
   return createdAt
@@ -437,6 +451,7 @@ function TrailMap({
 }) {
   const [selectedPlace, setSelectedPlace] = useState(null);
   const [pinDateFilter, setPinDateFilter] = useState('all');
+  const [pinImageFilter, setPinImageFilter] = useState('all');
   const [mapZoom, setMapZoom] = useState(INITIAL_TCC_MAP_ZOOM);
   const cameraRef = useRef(null);
   const mapZoomRef = useRef(INITIAL_TCC_MAP_ZOOM);
@@ -444,7 +459,8 @@ function TrailMap({
     isWithinTccPark(pin.longitude, pin.latitude),
   );
   const visiblePins = pinsWithinPark.filter((pin) =>
-    isPinInDateFilter(pin, pinDateFilter),
+    isPinInDateFilter(pin, pinDateFilter) &&
+    isPinInImageFilter(pin, pinImageFilter),
   );
   const isEditingSelectedPin = selectedPin && editingPinId === selectedPin.id;
   const selectedPinAddedDate = selectedPin
@@ -1003,11 +1019,43 @@ function TrailMap({
             return (
               <Pressable
                 key={filter.id}
-                accessibilityLabel={`Show pins: ${filter.label}`}
+                accessibilityLabel={`Date filter: ${filter.label}`}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: isSelected }}
                 onPress={() => {
                   setPinDateFilter(filter.id);
+                  setSelectedPlace(null);
+                  onDismissPin();
+                }}
+                style={[
+                  styles.pinDateFilterOption,
+                  isSelected && styles.pinDateFilterOptionSelected,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.pinDateFilterOptionText,
+                    isSelected && styles.pinDateFilterOptionTextSelected,
+                  ]}
+                >
+                  {filter.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        <Text style={styles.pinDateFilterLabel}>Filter by image</Text>
+        <View style={styles.pinDateFilterOptions}>
+          {PIN_IMAGE_FILTERS.map((filter) => {
+            const isSelected = pinImageFilter === filter.id;
+            return (
+              <Pressable
+                key={filter.id}
+                accessibilityLabel={`Image filter: ${filter.label}`}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: isSelected }}
+                onPress={() => {
+                  setPinImageFilter(filter.id);
                   setSelectedPlace(null);
                   onDismissPin();
                 }}
@@ -3289,6 +3337,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     marginBottom: 8,
+    marginTop: 10,
   },
   pinDateFilterOptions: {
     flexDirection: 'row',
