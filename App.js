@@ -436,10 +436,20 @@ function TrailMap({
   children,
 }) {
   const [selectedPlace, setSelectedPlace] = useState(null);
+  const [pinDateFilter, setPinDateFilter] = useState('all');
   const [mapZoom, setMapZoom] = useState(INITIAL_TCC_MAP_ZOOM);
   const cameraRef = useRef(null);
   const mapZoomRef = useRef(INITIAL_TCC_MAP_ZOOM);
+  const pinsWithinPark = pins.filter((pin) =>
+    isWithinTccPark(pin.longitude, pin.latitude),
+  );
+  const visiblePins = pinsWithinPark.filter((pin) =>
+    isPinInDateFilter(pin, pinDateFilter),
+  );
   const isEditingSelectedPin = selectedPin && editingPinId === selectedPin.id;
+  const selectedPinAddedDate = selectedPin
+    ? formatMapPinCreatedAt(selectedPin)
+    : null;
   const popupPhotoBase64 = isEditingSelectedPin
     ? editPinPhoto?.base64
     : selectedPin?.photoBase64;
@@ -456,8 +466,7 @@ function TrailMap({
           coordinate: place.coordinates,
           place,
         })),
-        ...pins
-          .filter((pin) => isWithinTccPark(pin.longitude, pin.latitude))
+        ...visiblePins
           .map((pin) => ({
             type: 'pin',
             coordinate: [pin.longitude, pin.latitude],
@@ -748,26 +757,24 @@ function TrailMap({
               </View>
             </Marker>
           ))}
-          {pins
-            .filter((pin) => isWithinTccPark(pin.longitude, pin.latitude))
-            .map((pin) => (
-              <Marker
-                key={`pin-${pin.id}`}
-                id={`pin-${pin.id}`}
-                lngLat={[pin.longitude, pin.latitude]}
-                accessibilityLabel={`Open details for ${pin.title}`}
-                accessibilityRole="button"
-                onPress={(event) => {
-                  event.stopPropagation?.();
-                  setSelectedPlace(null);
-                  onPinPress(pin);
-                }}
-              >
-                <View pointerEvents="none" style={styles.mapPinMarker}>
-                  <View style={styles.mapPinInner} />
-                </View>
-              </Marker>
-            ))}
+          {visiblePins.map((pin) => (
+            <Marker
+              key={`pin-${pin.id}`}
+              id={`pin-${pin.id}`}
+              lngLat={[pin.longitude, pin.latitude]}
+              accessibilityLabel={`Open details for ${pin.title}`}
+              accessibilityRole="button"
+              onPress={(event) => {
+                event.stopPropagation?.();
+                setSelectedPlace(null);
+                onPinPress(pin);
+              }}
+            >
+              <View pointerEvents="none" style={styles.mapPinMarker}>
+                <View style={styles.mapPinInner} />
+              </View>
+            </Marker>
+          ))}
           {draftCoordinate ? (
             <Marker
               key="draft-pin"
@@ -857,6 +864,11 @@ function TrailMap({
                   ? 'Public · visible to everyone'
                   : 'Private · only on this device'}
               </Text>
+              {selectedPinAddedDate ? (
+                <Text style={styles.mapPinAddedDate}>
+                  Added {selectedPinAddedDate}
+                </Text>
+              ) : null}
               {editingPinId === selectedPin.id ? (
                 <>
                   <TextInput
@@ -982,6 +994,44 @@ function TrailMap({
             </Pressable>
           </View>
         ) : null}
+      </View>
+      <View style={styles.pinDateFilter}>
+        <Text style={styles.pinDateFilterLabel}>Filter pins by date added</Text>
+        <View style={styles.pinDateFilterOptions}>
+          {PIN_DATE_FILTERS.map((filter) => {
+            const isSelected = pinDateFilter === filter.id;
+            return (
+              <Pressable
+                key={filter.id}
+                accessibilityLabel={`Show pins: ${filter.label}`}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: isSelected }}
+                onPress={() => {
+                  setPinDateFilter(filter.id);
+                  setSelectedPlace(null);
+                  onDismissPin();
+                }}
+                style={[
+                  styles.pinDateFilterOption,
+                  isSelected && styles.pinDateFilterOptionSelected,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.pinDateFilterOptionText,
+                    isSelected && styles.pinDateFilterOptionTextSelected,
+                  ]}
+                >
+                  {filter.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        <Text style={styles.pinDateFilterCount}>
+          Showing {visiblePins.length} of {pinsWithinPark.length}{' '}
+          {pinsWithinPark.length === 1 ? 'pin' : 'pins'}
+        </Text>
       </View>
       {children}
       <Text style={styles.mapCaption}>
@@ -1505,7 +1555,8 @@ async function getSQLiteMapPins() {
   const pins = await showcaseDatabase.getAllAsync(
     `SELECT id, title, description, photo_mime AS photoMime,
       photo_base64 AS photoBase64, longitude, latitude,
-      visibility, remote_id AS remoteId, owner_token AS ownerToken
+      visibility, remote_id AS remoteId, owner_token AS ownerToken,
+      created_at AS createdAt
      FROM map_pins ORDER BY id DESC`,
   );
   return pins.map((pin) => ({ ...pin, isOwner: Boolean(pin.ownerToken) }));
@@ -3225,6 +3276,50 @@ const styles = StyleSheet.create({
     marginBottom: 18,
     marginTop: 8,
   },
+  pinDateFilter: {
+    backgroundColor: '#F5F8F4',
+    borderColor: '#D5DED5',
+    borderRadius: 10,
+    borderWidth: 1,
+    marginBottom: 12,
+    padding: 10,
+  },
+  pinDateFilterLabel: {
+    color: '#183B2A',
+    fontSize: 13,
+    fontWeight: '700',
+    marginBottom: 8,
+  },
+  pinDateFilterOptions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  pinDateFilterOption: {
+    backgroundColor: '#FFFFFF',
+    borderColor: '#B9C8BC',
+    borderRadius: 16,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  pinDateFilterOptionSelected: {
+    backgroundColor: '#E8F1EA',
+    borderColor: '#286343',
+  },
+  pinDateFilterOptionText: {
+    color: '#53665A',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  pinDateFilterOptionTextSelected: {
+    color: '#183B2A',
+  },
+  pinDateFilterCount: {
+    color: '#53665A',
+    fontSize: 11,
+    marginTop: 7,
+  },
   mapPinMarker: {
     alignItems: 'center',
     backgroundColor: '#286343',
@@ -3348,6 +3443,11 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '600',
     marginTop: 3,
+  },
+  mapPinAddedDate: {
+    color: '#53665A',
+    fontSize: 11,
+    marginTop: 2,
   },
   mapPinPopupDescription: {
     color: '#53665A',
