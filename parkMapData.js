@@ -107,125 +107,14 @@ export const tccTrailRoutes = {
   ],
 };
 
-export const tccHikingMapStyle = {
+export const tccOfflineMapStyle = {
   version: 8,
-  glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
-  sources: {
-    openmaptiles: {
-      type: 'vector',
-      url: 'https://tiles.openfreemap.org/planet',
-      attribution: '© OpenStreetMap contributors',
-    },
-  },
+  sources: {},
   layers: [
     {
       id: 'park-paper',
       type: 'background',
       paint: { 'background-color': '#EEF0DF' },
-    },
-    {
-      id: 'woodland',
-      type: 'fill',
-      source: 'openmaptiles',
-      'source-layer': 'landcover',
-      filter: ['match', ['get', 'class'], ['wood', 'forest'], true, false],
-      paint: { 'fill-color': '#DCE8CE', 'fill-opacity': 0.85 },
-    },
-    {
-      id: 'park-area',
-      type: 'fill',
-      source: 'openmaptiles',
-      'source-layer': 'park',
-      filter: [
-        'match',
-        ['get', 'name'],
-        ['Teaneck Creek Park', 'Teaneck Creek County Park'],
-        true,
-        false,
-      ],
-      paint: {
-        'fill-color': '#C9DDB8',
-        'fill-opacity': 0.8,
-        'fill-outline-color': '#7E9A68',
-      },
-    },
-    {
-      id: 'water',
-      type: 'fill',
-      source: 'openmaptiles',
-      'source-layer': 'water',
-      paint: { 'fill-color': '#A9CDD0' },
-    },
-    {
-      id: 'creek',
-      type: 'line',
-      source: 'openmaptiles',
-      'source-layer': 'waterway',
-      paint: {
-        'line-color': '#8CBCC1',
-        'line-width': ['interpolate', ['linear'], ['zoom'], 12, 1, 16, 3],
-      },
-    },
-    {
-      id: 'trail-casing',
-      type: 'line',
-      source: 'openmaptiles',
-      'source-layer': 'transportation',
-      filter: [
-        'match',
-        ['get', 'class'],
-        ['path', 'track'],
-        true,
-        false,
-      ],
-      paint: {
-        'line-color': '#FFF9E9',
-        'line-width': ['interpolate', ['linear'], ['zoom'], 12, 2, 16, 4],
-        'line-opacity': 0.95,
-      },
-    },
-    {
-      id: 'trails',
-      type: 'line',
-      source: 'openmaptiles',
-      'source-layer': 'transportation',
-      filter: [
-        'match',
-        ['get', 'class'],
-        ['path', 'track'],
-        true,
-        false,
-      ],
-      paint: {
-        'line-color': '#8C7656',
-        'line-width': ['interpolate', ['linear'], ['zoom'], 12, 1, 16, 2],
-        'line-dasharray': [2, 1.5],
-        'line-opacity': 0.9,
-      },
-    },
-    {
-      id: 'park-name',
-      type: 'symbol',
-      source: 'openmaptiles',
-      'source-layer': 'park',
-      filter: [
-        'match',
-        ['get', 'name'],
-        ['Teaneck Creek Park', 'Teaneck Creek County Park'],
-        true,
-        false,
-      ],
-      layout: {
-        'text-field': ['get', 'name'],
-        'text-font': ['Noto Sans Regular'],
-        'text-size': 12,
-        'text-letter-spacing': 0.05,
-      },
-      paint: {
-        'text-color': '#3C563E',
-        'text-halo-color': '#EEF0DF',
-        'text-halo-width': 1.5,
-      },
     },
   ],
 };

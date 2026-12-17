@@ -33,7 +33,8 @@ import {
 } from 'react-native';
 import length from '@turf/length';
 import { firebaseAuth } from './firebaseClient';
-import { tccHikingMapStyle } from './parkMapData';
+import { tccOfflineMapStyle } from './parkMapData';
+import tccOfflineBasemap from './assets/tcc-offline-basemap.json';
 
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000';
 const DISPLAY_ADMIN_EMAILS = new Set(
@@ -310,6 +311,14 @@ const TCC_PARK_PLACES = [
     coordinates: [-74.0079293, 40.8731956],
   },
 ];
+const PIN_DATE_FILTERS = [
+  { id: 'all', label: 'All dates' },
+  { id: '24-hours', label: 'Past day' },
+  { id: '7-days', label: 'Past week' },
+  { id: '30-days', label: 'Past month' },
+  { id: 'older', label: 'Older' },
+];
+const DAY_IN_MILLISECONDS = 24 * 60 * 60 * 1000;
 const SAMPLE_PLANT_HEIGHTS = [
   { day: 1, height: 0.12 },
   { day: 2, height: 0.17 },
@@ -345,6 +354,55 @@ function distanceBetweenCoordinatesMeters(first, second) {
   const longitudeMeters =
     (first[0] - second[0]) * 111320 * Math.cos(averageLatitudeRadians);
   return Math.hypot(latitudeMeters, longitudeMeters);
+}
+
+function getMapPinCreatedAt(pin) {
+  if (typeof pin.createdAt !== 'string' || !pin.createdAt.trim()) {
+    return null;
+  }
+
+  const dateValue = /^\d{4}-\d{2}-\d{2} \d{2}:/.test(pin.createdAt)
+    ? `${pin.createdAt.replace(' ', 'T')}Z`
+    : pin.createdAt;
+  const date = new Date(dateValue);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function isPinInDateFilter(pin, filter, now = Date.now()) {
+  if (filter === 'all') {
+    return true;
+  }
+
+  const createdAt = getMapPinCreatedAt(pin);
+  if (!createdAt) {
+    return false;
+  }
+
+  const age = now - createdAt.getTime();
+  if (age < 0) {
+    return false;
+  }
+  if (filter === 'older') {
+    return age > 30 * DAY_IN_MILLISECONDS;
+  }
+
+  const filterDurations = {
+    '24-hours': DAY_IN_MILLISECONDS,
+    '7-days': 7 * DAY_IN_MILLISECONDS,
+    '30-days': 30 * DAY_IN_MILLISECONDS,
+  };
+  return age <= filterDurations[filter];
+}
+
+function formatMapPinCreatedAt(pin) {
+  const createdAt = getMapPinCreatedAt(pin);
+  return createdAt
+    ? new Intl.DateTimeFormat(undefined, {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+      }).format(createdAt)
+    : null;
 }
 
 const approximateRedTrailLengthKm = length(
@@ -463,7 +521,7 @@ function TrailMap({
         <MapLibreMap
           androidView="texture"
           attribution
-          mapStyle={tccHikingMapStyle}
+          mapStyle={tccOfflineMapStyle}
           onPress={handleMapTap}
           onRegionDidChange={handleRegionDidChange}
         >
@@ -477,6 +535,136 @@ function TrailMap({
             maxZoom={MAX_TCC_MAP_ZOOM}
             minZoom={MIN_TCC_MAP_ZOOM}
           />
+          <GeoJSONSource
+            key="tcc-offline-basemap"
+            id="tcc-offline-basemap"
+            data={tccOfflineBasemap}
+          >
+            <Layer
+              key="tcc-offline-woodland"
+              id="tcc-offline-woodland"
+              type="fill"
+              filter={['==', ['get', 'kind'], 'woodland']}
+              paint={{ 'fill-color': '#DCE8CE', 'fill-opacity': 0.9 }}
+            />
+            <Layer
+              key="tcc-offline-wetland"
+              id="tcc-offline-wetland"
+              type="fill"
+              filter={['==', ['get', 'kind'], 'wetland']}
+              paint={{ 'fill-color': '#C2D9CA', 'fill-opacity': 0.85 }}
+            />
+            <Layer
+              key="tcc-offline-landuse"
+              id="tcc-offline-landuse"
+              type="fill"
+              filter={['==', ['get', 'kind'], 'landuse']}
+              paint={{ 'fill-color': '#E7E5D4', 'fill-opacity': 0.55 }}
+            />
+            <Layer
+              key="tcc-offline-parks"
+              id="tcc-offline-parks"
+              type="fill"
+              filter={['match', ['get', 'kind'], ['park', 'pitch'], true, false]}
+              paint={{ 'fill-color': '#C9DDB8', 'fill-opacity': 0.8 }}
+            />
+            <Layer
+              key="tcc-offline-parking"
+              id="tcc-offline-parking"
+              type="fill"
+              filter={['==', ['get', 'kind'], 'parking']}
+              paint={{ 'fill-color': '#E5E0D3', 'fill-opacity': 0.9 }}
+            />
+            <Layer
+              key="tcc-offline-water"
+              id="tcc-offline-water"
+              type="fill"
+              filter={['==', ['get', 'kind'], 'water']}
+              paint={{ 'fill-color': '#A9CDD0', 'fill-opacity': 0.95 }}
+            />
+            <Layer
+              key="tcc-offline-buildings"
+              id="tcc-offline-buildings"
+              type="fill"
+              filter={['==', ['get', 'kind'], 'building']}
+              paint={{
+                'fill-color': '#D7D1C2',
+                'fill-outline-color': '#B4AA96',
+                'fill-opacity': 0.95,
+              }}
+            />
+            <Layer
+              key="tcc-offline-roads-casing"
+              id="tcc-offline-roads-casing"
+              type="line"
+              filter={['==', ['get', 'kind'], 'road']}
+              layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+              paint={{
+                'line-color': '#FFF9E9',
+                'line-width': [
+                  'match',
+                  ['get', 'highway'],
+                  ['primary', 'secondary', 'trunk', 'trunk_link'],
+                  5,
+                  ['residential', 'tertiary'],
+                  3.5,
+                  2.5,
+                ],
+              }}
+            />
+            <Layer
+              key="tcc-offline-roads"
+              id="tcc-offline-roads"
+              type="line"
+              filter={['==', ['get', 'kind'], 'road']}
+              layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+              paint={{
+                'line-color': '#B6A989',
+                'line-width': [
+                  'match',
+                  ['get', 'highway'],
+                  ['primary', 'secondary', 'trunk', 'trunk_link'],
+                  3,
+                  ['residential', 'tertiary'],
+                  1.8,
+                  1.2,
+                ],
+              }}
+            />
+            <Layer
+              key="tcc-offline-paths-casing"
+              id="tcc-offline-paths-casing"
+              type="line"
+              filter={['==', ['get', 'kind'], 'path']}
+              layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+              paint={{
+                'line-color': '#FFF9E9',
+                'line-width': 4,
+                'line-opacity': 0.95,
+              }}
+            />
+            <Layer
+              key="tcc-offline-paths"
+              id="tcc-offline-paths"
+              type="line"
+              filter={['==', ['get', 'kind'], 'path']}
+              layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+              paint={{
+                'line-color': '#8C7656',
+                'line-width': 2,
+                'line-dasharray': [2, 1.5],
+                'line-opacity': 0.9,
+              }}
+            />
+            <Layer
+              key="tcc-offline-streams"
+              id="tcc-offline-streams"
+              type="line"
+              filter={['==', ['get', 'kind'], 'stream']}
+              layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+              paint={{ 'line-color': '#8CBCC1', 'line-width': 3 }}
+            />
+          </GeoJSONSource>
           <GeoJSONSource key="tcc-park-mask" id="tcc-park-mask" data={TCC_PARK_MASK}>
             <Layer
               key="tcc-park-outside-mask"
@@ -592,6 +780,11 @@ function TrailMap({
             </Marker>
           ) : null}
         </MapLibreMap>
+        <View pointerEvents="none" style={styles.offlineMapAttribution}>
+          <Text style={styles.offlineMapAttributionText}>
+            © OpenStreetMap contributors
+          </Text>
+        </View>
         <View style={styles.mapZoomControls}>
           <Pressable
             accessibilityLabel="Zoom in"
@@ -2932,6 +3125,19 @@ const styles = StyleSheet.create({
     height: 280,
     overflow: 'hidden',
     position: 'relative',
+  },
+  offlineMapAttribution: {
+    backgroundColor: 'rgba(255, 255, 255, 0.88)',
+    borderRadius: 4,
+    bottom: 8,
+    paddingHorizontal: 5,
+    paddingVertical: 2,
+    position: 'absolute',
+    right: 8,
+  },
+  offlineMapAttributionText: {
+    color: '#53665A',
+    fontSize: 9,
   },
   mapZoomControls: {
     gap: 8,
