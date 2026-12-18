@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import {
   Camera,
@@ -19,23 +20,263 @@ import {
 } from 'firebase/auth';
 import {
   Alert,
-  ActivityIndicator,
-  Image,
+  ActivityIndicator as NativeActivityIndicator,
+  Image as NativeImage,
   KeyboardAvoidingView,
   Modal,
   Platform,
-  Pressable,
-  SafeAreaView,
+  Pressable as NativePressable,
+  SafeAreaView as NativeSafeAreaView,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
-  View,
+  StatusBar,
+  Switch,
+  Text as NativeText,
+  TextInput as NativeTextInput,
+  View as NativeView,
 } from 'react-native';
 import length from '@turf/length';
 import { firebaseAuth } from './firebaseClient';
 import { tccOfflineMapStyle, tccSatelliteTileUrl } from './parkMapData';
 import tccOfflineBasemap from './assets/tcc-offline-basemap.json';
+import { translateAppText } from './appLocalization';
+
+const AppSettingsContext = createContext({ darkMode: false, language: 'en' });
+const APP_SETTINGS_STORAGE_KEY = '@tcc/app-settings';
+
+function getColorLuminance(color) {
+  const match = /^#([0-9a-f]{6})$/i.exec(color);
+  if (!match) return null;
+
+  const channels = [0, 2, 4].map((offset) =>
+    Number.parseInt(match[1].slice(offset, offset + 2), 16) / 255,
+  );
+  const linearChannels = channels.map((channel) =>
+    channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4,
+  );
+  return (
+    0.2126 * linearChannels[0] +
+    0.7152 * linearChannels[1] +
+    0.0722 * linearChannels[2]
+  );
+}
+
+function lightenColor(color, amount) {
+  const match = /^#([0-9a-f]{6})$/i.exec(color);
+  if (!match) return color;
+
+  const channels = [0, 2, 4].map((offset) =>
+    Number.parseInt(match[1].slice(offset, offset + 2), 16),
+  );
+  return `#${channels
+    .map((channel) =>
+      Math.round(channel + (255 - channel) * amount)
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')}`;
+}
+
+function applyDarkStyle(style, darkMode) {
+  if (!darkMode) return style;
+  if (typeof style === 'function') {
+    return (...args) => applyDarkStyle(style(...args), darkMode);
+  }
+
+  const flattenedStyle = StyleSheet.flatten(style);
+  if (!flattenedStyle) return style;
+
+  return Object.fromEntries(
+    Object.entries(flattenedStyle).map(([property, value]) => {
+      if (typeof value !== 'string' || !value.startsWith('#')) {
+        return [property, value];
+      }
+
+      const luminance = getColorLuminance(value);
+      if (property === 'backgroundColor') {
+        if (value.toUpperCase() === '#286343') return [property, '#397A53'];
+        if (luminance !== null && luminance >= 0.78) {
+          return [property, '#1A281F'];
+        }
+        if (luminance !== null && luminance >= 0.62) {
+          return [property, '#26372B'];
+        }
+      }
+
+      if (
+        property.toLowerCase().includes('border') &&
+        property.toLowerCase().endsWith('color') &&
+        luminance !== null &&
+        luminance >= 0.35
+      ) {
+        return [property, '#394A3F'];
+      }
+      if (
+        property.toLowerCase().includes('border') &&
+        value.toUpperCase() === '#286343'
+      ) {
+        return [property, '#8BC89D'];
+      }
+
+      if (property === 'color' && luminance !== null && luminance < 0.38) {
+        return [property, lightenColor(value, 0.78)];
+      }
+
+      if (property === 'color' && luminance !== null && luminance < 0.58) {
+        return [property, lightenColor(value, 0.5)];
+      }
+
+      return [property, value];
+    }),
+  );
+}
+
+function translateChildren(children, language) {
+  return React.Children.map(children, (child) =>
+    typeof child === 'string' ? translateAppText(child, language) : child,
+  );
+}
+
+function View({ style, accessibilityLabel, accessibilityHint, ...props }) {
+  const { darkMode, language } = useContext(AppSettingsContext);
+  return (
+    <NativeView
+      {...props}
+      accessibilityHint={
+        accessibilityHint
+          ? translateAppText(accessibilityHint, language)
+          : accessibilityHint
+      }
+      accessibilityLabel={
+        accessibilityLabel
+          ? translateAppText(accessibilityLabel, language)
+          : accessibilityLabel
+      }
+      style={applyDarkStyle(style, darkMode)}
+    />
+  );
+}
+
+function SafeAreaView({ style, ...props }) {
+  const { darkMode } = useContext(AppSettingsContext);
+  return <NativeSafeAreaView {...props} style={applyDarkStyle(style, darkMode)} />;
+}
+
+function AppStatusBar() {
+  const { darkMode } = useContext(AppSettingsContext);
+  return (
+    <StatusBar
+      backgroundColor={darkMode ? '#1A281F' : '#F4F7F1'}
+      barStyle={darkMode ? 'light-content' : 'dark-content'}
+    />
+  );
+}
+
+function ActivityIndicator({ color, ...props }) {
+  const { darkMode } = useContext(AppSettingsContext);
+  const indicatorColor =
+    darkMode && typeof color === 'string' && color.toUpperCase() === '#286343'
+      ? '#8BC89D'
+      : color;
+  return <NativeActivityIndicator {...props} color={indicatorColor} />;
+}
+
+function Image({ accessibilityLabel, style, ...props }) {
+  const { darkMode, language } = useContext(AppSettingsContext);
+  return (
+    <NativeImage
+      {...props}
+      accessibilityLabel={
+        accessibilityLabel
+          ? translateAppText(accessibilityLabel, language)
+          : accessibilityLabel
+      }
+      style={applyDarkStyle(style, darkMode)}
+    />
+  );
+}
+
+function Text({ children, style, accessibilityLabel, accessibilityHint, ...props }) {
+  const { darkMode, language } = useContext(AppSettingsContext);
+  return (
+    <NativeText
+      {...props}
+      accessibilityHint={
+        accessibilityHint
+          ? translateAppText(accessibilityHint, language)
+          : accessibilityHint
+      }
+      accessibilityLabel={
+        accessibilityLabel
+          ? translateAppText(accessibilityLabel, language)
+          : accessibilityLabel
+      }
+      style={applyDarkStyle(style, darkMode)}
+    >
+      {translateChildren(children, language)}
+    </NativeText>
+  );
+}
+
+function TextInput({
+  style,
+  placeholder,
+  placeholderTextColor,
+  accessibilityLabel,
+  accessibilityHint,
+  ...props
+}) {
+  const { darkMode, language } = useContext(AppSettingsContext);
+  return (
+    <NativeTextInput
+      {...props}
+      accessibilityHint={
+        accessibilityHint
+          ? translateAppText(accessibilityHint, language)
+          : accessibilityHint
+      }
+      accessibilityLabel={
+        accessibilityLabel
+          ? translateAppText(accessibilityLabel, language)
+          : accessibilityLabel
+      }
+      placeholder={
+        placeholder ? translateAppText(placeholder, language) : placeholder
+      }
+      placeholderTextColor={
+        darkMode && placeholderTextColor
+          ? lightenColor(placeholderTextColor, 0.35)
+          : placeholderTextColor
+      }
+      style={applyDarkStyle(style, darkMode)}
+    />
+  );
+}
+
+function Pressable({
+  style,
+  accessibilityLabel,
+  accessibilityHint,
+  ...props
+}) {
+  const { darkMode, language } = useContext(AppSettingsContext);
+  return (
+    <NativePressable
+      {...props}
+      accessibilityHint={
+        accessibilityHint
+          ? translateAppText(accessibilityHint, language)
+          : accessibilityHint
+      }
+      accessibilityLabel={
+        accessibilityLabel
+          ? translateAppText(accessibilityLabel, language)
+          : accessibilityLabel
+      }
+      style={applyDarkStyle(style, darkMode)}
+    />
+  );
+}
 
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000';
 const DISPLAY_ADMIN_EMAILS = new Set(
@@ -46,8 +287,48 @@ const DISPLAY_ADMIN_EMAILS = new Set(
 );
 const TCC_MAP_BOUNDS = [-74.0135, 40.8718, -74.0063, 40.8766];
 const MIN_TCC_MAP_ZOOM = 15.2;
-const MAX_TCC_MAP_ZOOM = 18;
+const MAX_TCC_MAP_ZOOM = 19;
 const INITIAL_TCC_MAP_ZOOM = 16;
+const TCC_MAP_COLORS = {
+  light: {
+    background: '#EEF0DF',
+    woodland: '#DCE8CE',
+    wetland: '#C2D9CA',
+    landuse: '#E7E5D4',
+    parks: '#C9DDB8',
+    parking: '#E5E0D3',
+    water: '#A9CDD0',
+    building: '#D7D1C2',
+    buildingOutline: '#B4AA96',
+    roadCasing: '#FFF9E9',
+    roads: '#B6A989',
+    pathCasing: '#FFF9E9',
+    paths: '#8C7656',
+    streams: '#8CBCC1',
+    parkFill: '#7EAB72',
+    parkOutline: '#286343',
+    trailCasing: '#FFFFFF',
+  },
+  dark: {
+    background: '#1A281F',
+    woodland: '#334633',
+    wetland: '#2A4139',
+    landuse: '#38382F',
+    parks: '#354531',
+    parking: '#3B382F',
+    water: '#28454A',
+    building: '#3E3D36',
+    buildingOutline: '#5B574A',
+    roadCasing: '#1A281F',
+    roads: '#82785C',
+    pathCasing: '#1A281F',
+    paths: '#A89270',
+    streams: '#6EADB2',
+    parkFill: '#35593C',
+    parkOutline: '#8BC89D',
+    trailCasing: '#202820',
+  },
+};
 const TCC_MAP_BOUNDARY_RING = [
   [TCC_MAP_BOUNDS[0], TCC_MAP_BOUNDS[1]],
   [TCC_MAP_BOUNDS[0], TCC_MAP_BOUNDS[3]],
@@ -457,6 +738,20 @@ function TrailMap({
   updatingPinId,
   children,
 }) {
+  const { darkMode, language } = useContext(AppSettingsContext);
+  const mapColors = darkMode ? TCC_MAP_COLORS.dark : TCC_MAP_COLORS.light;
+  const mapStyle = darkMode
+    ? {
+        ...tccOfflineMapStyle,
+        layers: tccOfflineMapStyle.layers.map((layer) => ({
+          ...layer,
+          paint: {
+            ...layer.paint,
+            'background-color': mapColors.background,
+          },
+        })),
+      }
+    : tccOfflineMapStyle;
   const [selectedPlace, setSelectedPlace] = useState(null);
   const [pinDateFilter, setPinDateFilter] = useState('all');
   const [pinImageFilter, setPinImageFilter] = useState('all');
@@ -608,7 +903,7 @@ function TrailMap({
         <MapLibreMap
           androidView="texture"
           attribution
-          mapStyle={tccOfflineMapStyle}
+          mapStyle={mapStyle}
           onPress={handleMapTap}
           onRegionIsChanging={handleMapBoundaryChange}
           onRegionDidChange={handleRegionDidChange}
@@ -633,42 +928,42 @@ function TrailMap({
               id="tcc-offline-woodland"
               type="fill"
               filter={['==', ['get', 'kind'], 'woodland']}
-              paint={{ 'fill-color': '#DCE8CE', 'fill-opacity': 0.9 }}
+              paint={{ 'fill-color': mapColors.woodland, 'fill-opacity': 0.9 }}
             />
             <Layer
               key="tcc-offline-wetland"
               id="tcc-offline-wetland"
               type="fill"
               filter={['==', ['get', 'kind'], 'wetland']}
-              paint={{ 'fill-color': '#C2D9CA', 'fill-opacity': 0.85 }}
+              paint={{ 'fill-color': mapColors.wetland, 'fill-opacity': 0.85 }}
             />
             <Layer
               key="tcc-offline-landuse"
               id="tcc-offline-landuse"
               type="fill"
               filter={['==', ['get', 'kind'], 'landuse']}
-              paint={{ 'fill-color': '#E7E5D4', 'fill-opacity': 0.55 }}
+              paint={{ 'fill-color': mapColors.landuse, 'fill-opacity': 0.55 }}
             />
             <Layer
               key="tcc-offline-parks"
               id="tcc-offline-parks"
               type="fill"
               filter={['match', ['get', 'kind'], ['park', 'pitch'], true, false]}
-              paint={{ 'fill-color': '#C9DDB8', 'fill-opacity': 0.8 }}
+              paint={{ 'fill-color': mapColors.parks, 'fill-opacity': 0.8 }}
             />
             <Layer
               key="tcc-offline-parking"
               id="tcc-offline-parking"
               type="fill"
               filter={['==', ['get', 'kind'], 'parking']}
-              paint={{ 'fill-color': '#E5E0D3', 'fill-opacity': 0.9 }}
+              paint={{ 'fill-color': mapColors.parking, 'fill-opacity': 0.9 }}
             />
             <Layer
               key="tcc-offline-water"
               id="tcc-offline-water"
               type="fill"
               filter={['==', ['get', 'kind'], 'water']}
-              paint={{ 'fill-color': '#A9CDD0', 'fill-opacity': 0.95 }}
+              paint={{ 'fill-color': mapColors.water, 'fill-opacity': 0.95 }}
             />
             <Layer
               key="tcc-offline-buildings"
@@ -676,8 +971,8 @@ function TrailMap({
               type="fill"
               filter={['==', ['get', 'kind'], 'building']}
               paint={{
-                'fill-color': '#D7D1C2',
-                'fill-outline-color': '#B4AA96',
+                'fill-color': mapColors.building,
+                'fill-outline-color': mapColors.buildingOutline,
                 'fill-opacity': 0.95,
               }}
             />
@@ -688,7 +983,7 @@ function TrailMap({
               filter={['==', ['get', 'kind'], 'road']}
               layout={{ 'line-cap': 'round', 'line-join': 'round' }}
               paint={{
-                'line-color': '#FFF9E9',
+                'line-color': mapColors.roadCasing,
                 'line-width': [
                   'match',
                   ['get', 'highway'],
@@ -707,7 +1002,7 @@ function TrailMap({
               filter={['==', ['get', 'kind'], 'road']}
               layout={{ 'line-cap': 'round', 'line-join': 'round' }}
               paint={{
-                'line-color': '#B6A989',
+                'line-color': mapColors.roads,
                 'line-width': [
                   'match',
                   ['get', 'highway'],
@@ -726,7 +1021,7 @@ function TrailMap({
               filter={['==', ['get', 'kind'], 'path']}
               layout={{ 'line-cap': 'round', 'line-join': 'round' }}
               paint={{
-                'line-color': '#FFF9E9',
+                'line-color': mapColors.pathCasing,
                 'line-width': 4,
                 'line-opacity': 0.95,
               }}
@@ -738,7 +1033,7 @@ function TrailMap({
               filter={['==', ['get', 'kind'], 'path']}
               layout={{ 'line-cap': 'round', 'line-join': 'round' }}
               paint={{
-                'line-color': '#8C7656',
+                'line-color': mapColors.paths,
                 'line-width': 2,
                 'line-dasharray': [2, 1.5],
                 'line-opacity': 0.9,
@@ -750,13 +1045,14 @@ function TrailMap({
               type="line"
               filter={['==', ['get', 'kind'], 'stream']}
               layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-              paint={{ 'line-color': '#8CBCC1', 'line-width': 3 }}
+              paint={{ 'line-color': mapColors.streams, 'line-width': 3 }}
             />
           </GeoJSONSource>
           <RasterSource
             key="tcc-satellite"
             id="tcc-satellite"
             attribution="Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community"
+            maxzoom={MAX_TCC_MAP_ZOOM}
             tileSize={256}
             tiles={[tccSatelliteTileUrl]}
           >
@@ -765,6 +1061,10 @@ function TrailMap({
               id="tcc-satellite-imagery"
               type="raster"
               layout={{ visibility: isSatelliteView ? 'visible' : 'none' }}
+              paint={{
+                'raster-resampling': 'linear',
+                'raster-fade-duration': 150,
+              }}
             />
           </RasterSource>
           <GeoJSONSource key="tcc-park-mask" id="tcc-park-mask" data={TCC_PARK_MASK}>
@@ -773,7 +1073,7 @@ function TrailMap({
               id="tcc-park-outside-mask"
               type="fill"
               paint={{
-                'fill-color': '#EEF0DF',
+                'fill-color': mapColors.background,
               }}
             />
           </GeoJSONSource>
@@ -787,8 +1087,8 @@ function TrailMap({
               id="tcc-park-fill"
               type="fill"
               paint={{
-                'fill-color': '#7EAB72',
-                'fill-opacity': 0.16,
+                'fill-color': mapColors.parkFill,
+                'fill-opacity': isSatelliteView ? 0 : 0.16,
               }}
             />
             <Layer
@@ -797,7 +1097,7 @@ function TrailMap({
               type="line"
               layout={{ 'line-join': 'round' }}
               paint={{
-                'line-color': '#286343',
+                'line-color': mapColors.parkOutline,
                 'line-width': 3.5,
               }}
             />
@@ -814,9 +1114,11 @@ function TrailMap({
                 type="line"
                 layout={{ 'line-cap': 'round', 'line-join': 'round' }}
                 paint={{
-                  'line-color': '#FFFFFF',
+                  'line-color': isSatelliteView
+                    ? TCC_MAP_COLORS.dark.trailCasing
+                    : mapColors.trailCasing,
                   'line-width': 7,
-                  'line-opacity': 0.9,
+                  'line-opacity': isSatelliteView ? 0.82 : 0.9,
                 }}
               />
               <Layer
@@ -838,7 +1140,7 @@ function TrailMap({
               key={`tcc-place-${place.id}`}
               id={`tcc-place-${place.id}`}
               lngLat={place.coordinates}
-              accessibilityLabel={`View ${place.label}`}
+              accessibilityLabel={translateAppText(`View ${place.label}`, language)}
               accessibilityRole="button"
               onPress={(event) => {
                 event.stopPropagation?.();
@@ -860,7 +1162,10 @@ function TrailMap({
               key={`pin-${pin.id}`}
               id={`pin-${pin.id}`}
               lngLat={[pin.longitude, pin.latitude]}
-              accessibilityLabel={`Open details for ${pin.title}`}
+              accessibilityLabel={translateAppText(
+                `Open details for ${pin.title}`,
+                language,
+              )}
               accessibilityRole="button"
               onPress={(event) => {
                 event.stopPropagation?.();
@@ -1200,6 +1505,17 @@ function TrailMap({
 function TabIcon({ page, active }) {
   const color = active ? '#286343' : '#53665A';
 
+  if (page === 'Settings') {
+    return (
+      <View
+        accessibilityElementsHidden
+        style={[styles.tabIconBadge, { borderColor: color }]}
+      >
+        <Text style={[styles.tabIconBadgeText, { color }]}>⚙</Text>
+      </View>
+    );
+  }
+
   if (page === 'Home') {
     return (
       <View accessibilityElementsHidden style={styles.tabIcon}>
@@ -1465,6 +1781,7 @@ function LoginScreen({
   isSendingPasswordReset,
   errorMessage,
   passwordResetMessage,
+  settingsError,
   isAuthConfigured,
   onEmailChange,
   onPasswordChange,
@@ -1491,6 +1808,11 @@ function LoginScreen({
             <Text style={styles.subtitle}>
               Sign in to share trails and contribute to the community.
             </Text>
+            {settingsError ? (
+              <Text accessibilityRole="alert" style={styles.error}>
+                {settingsError}
+              </Text>
+            ) : null}
 
             {isAuthConfigured ? (
               <>
@@ -1803,6 +2125,10 @@ function getAuthErrorMessage(code) {
 
 export default function App() {
   const mapPageScrollRef = useRef(null);
+  const [appTheme, setAppTheme] = useState('light');
+  const [language, setLanguage] = useState('en');
+  const [isAppSettingsReady, setIsAppSettingsReady] = useState(false);
+  const [appSettingsError, setAppSettingsError] = useState('');
   const [user, setUser] = useState(null);
   const [isAuthReady, setIsAuthReady] = useState(false);
   const [isGuest, setIsGuest] = useState(false);
@@ -1866,6 +2192,63 @@ export default function App() {
       text: 'Hi! I can help you explore trails, wildlife, and conservancy events. What would you like to know?',
     },
   ]);
+
+  useEffect(() => {
+    let isCurrent = true;
+
+    async function loadAppSettings() {
+      try {
+        const storedSettings = await AsyncStorage.getItem(APP_SETTINGS_STORAGE_KEY);
+        if (!isCurrent || !storedSettings) return;
+
+        const parsedSettings = JSON.parse(storedSettings);
+        if (parsedSettings.theme === 'light' || parsedSettings.theme === 'dark') {
+          setAppTheme(parsedSettings.theme);
+        }
+        if (parsedSettings.language === 'en' || parsedSettings.language === 'es') {
+          setLanguage(parsedSettings.language);
+        }
+      } catch (error) {
+        if (isCurrent) {
+          setAppSettingsError(`Unable to load preferences: ${error.message}`);
+        }
+      } finally {
+        if (isCurrent) setIsAppSettingsReady(true);
+      }
+    }
+
+    loadAppSettings();
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isAppSettingsReady) return undefined;
+    let isCurrent = true;
+
+    AsyncStorage.setItem(
+      APP_SETTINGS_STORAGE_KEY,
+      JSON.stringify({ theme: appTheme, language }),
+    )
+      .then(() => {
+        if (isCurrent) setAppSettingsError('');
+      })
+      .catch((error) => {
+        if (isCurrent) {
+          setAppSettingsError(`Unable to save preferences: ${error.message}`);
+        }
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [appTheme, language, isAppSettingsReady]);
+
+  const appSettingsContext = {
+    darkMode: appTheme === 'dark',
+    language,
+  };
 
   async function loadMapPins(isCurrent = () => true) {
     const localPins = await getSQLiteMapPins();
@@ -2183,12 +2566,15 @@ export default function App() {
 
   function confirmRemoveSQLiteTrail(trail) {
     Alert.alert(
-      'Remove local trail?',
-      `Remove "${trail.name}" from this device? This cannot be undone.`,
+      translateAppText('Remove local trail?', language),
+      translateAppText(
+        `Remove "${trail.name}" from this device? This cannot be undone.`,
+        language,
+      ),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: translateAppText('Cancel', language), style: 'cancel' },
         {
-          text: 'Remove',
+          text: translateAppText('Remove', language),
           style: 'destructive',
           onPress: () => handleRemoveSQLiteTrail(trail),
         },
@@ -2592,14 +2978,17 @@ export default function App() {
 
   function confirmRemoveMapPin(pin) {
     Alert.alert(
-      'Remove map pin?',
-      pin.visibility === 'public'
-        ? `Remove "${pin.title}" for everyone?`
-        : `Remove "${pin.title}" from this device?`,
+      translateAppText('Remove map pin?', language),
+      translateAppText(
+        pin.visibility === 'public'
+          ? `Remove "${pin.title}" for everyone?`
+          : `Remove "${pin.title}" from this device?`,
+        language,
+      ),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: translateAppText('Cancel', language), style: 'cancel' },
         {
-          text: 'Remove',
+          text: translateAppText('Remove', language),
           style: 'destructive',
           onPress: () => handleRemoveMapPin(pin),
         },
@@ -2671,6 +3060,7 @@ export default function App() {
     'AI',
     'Feedback',
     ...(isAdminUser ? ['Users'] : []),
+    'Settings',
   ];
   const filteredAdminUsers = adminUsers.filter(
     (adminUser) => adminUserFilter === 'all' || adminUser.role === adminUserFilter,
@@ -2687,50 +3077,59 @@ export default function App() {
     }
   }, [activePage, isDisplayAdmin]);
 
-  if (!isAuthReady) {
+  if (!isAuthReady || !isAppSettingsReady) {
     return (
-      <SafeAreaView style={styles.safeArea}>
-        <View style={styles.authLoading}>
-          <ActivityIndicator color="#286343" size="large" />
-          <Text style={styles.authLoadingText}>Checking your account…</Text>
-        </View>
-      </SafeAreaView>
+      <AppSettingsContext.Provider value={appSettingsContext}>
+        <AppStatusBar />
+        <SafeAreaView style={styles.safeArea}>
+          <View style={styles.authLoading}>
+            <ActivityIndicator color="#286343" size="large" />
+            <Text style={styles.authLoadingText}>Checking your account…</Text>
+          </View>
+        </SafeAreaView>
+      </AppSettingsContext.Provider>
     );
   }
 
   if (!user && !isGuest) {
     return (
-      <LoginScreen
-        email={email}
-        errorMessage={errorMessage}
-        isAuthConfigured={Boolean(firebaseAuth)}
-        isCreatingAccount={isCreatingAccount}
-        isSendingPasswordReset={isSendingPasswordReset}
-        isSubmitting={isSubmitting}
-        passwordResetMessage={passwordResetMessage}
-        onPasswordReset={handlePasswordReset}
-        onContinueAsGuest={() => {
-          setErrorMessage('');
-          setPasswordResetMessage('');
-          setIsGuest(true);
-        }}
-        onEmailChange={(value) => {
-          setEmail(value);
-          setPasswordResetMessage('');
-        }}
-        onPasswordChange={setPassword}
-        onSubmit={handleSubmit}
-        onToggleMode={() => {
-          setErrorMessage('');
-          setPasswordResetMessage('');
-          setIsCreatingAccount((current) => !current);
-        }}
-        password={password}
-      />
+      <AppSettingsContext.Provider value={appSettingsContext}>
+        <AppStatusBar />
+        <LoginScreen
+          email={email}
+          errorMessage={errorMessage}
+          isAuthConfigured={Boolean(firebaseAuth)}
+          isCreatingAccount={isCreatingAccount}
+          isSendingPasswordReset={isSendingPasswordReset}
+          isSubmitting={isSubmitting}
+          passwordResetMessage={passwordResetMessage}
+          settingsError={appSettingsError}
+          onPasswordReset={handlePasswordReset}
+          onContinueAsGuest={() => {
+            setErrorMessage('');
+            setPasswordResetMessage('');
+            setIsGuest(true);
+          }}
+          onEmailChange={(value) => {
+            setEmail(value);
+            setPasswordResetMessage('');
+          }}
+          onPasswordChange={setPassword}
+          onSubmit={handleSubmit}
+          onToggleMode={() => {
+            setErrorMessage('');
+            setPasswordResetMessage('');
+            setIsCreatingAccount((current) => !current);
+          }}
+          password={password}
+        />
+      </AppSettingsContext.Provider>
     );
   }
 
   return (
+    <AppSettingsContext.Provider value={appSettingsContext}>
+    <AppStatusBar />
     <SafeAreaView style={styles.safeArea}>
       <KeyboardAvoidingView
         style={styles.flex}
@@ -2805,6 +3204,75 @@ export default function App() {
                     <Text style={styles.secondaryButtonText}>Sign in or create an account</Text>
                   </Pressable>
                 )}
+              </>
+            ) : null}
+
+            {activePage === 'Settings' ? (
+              <>
+                <Text style={styles.brand}>TEANECK CREEK CONSERVANCY</Text>
+                <Text style={styles.title}>Settings</Text>
+                <View style={styles.featureCard}>
+                  <Text style={styles.cardTitle}>Appearance</Text>
+                  <Text style={styles.settingsDescription}>
+                    Choose how the app looks on this device.
+                  </Text>
+                  <View style={styles.settingsToggleRow}>
+                    <Text style={styles.settingsOptionText}>
+                      {appTheme === 'dark' ? 'Dark mode' : 'Light mode'}
+                    </Text>
+                    <Switch
+                      accessibilityLabel={translateAppText('Dark mode', language)}
+                      accessibilityRole="switch"
+                      accessibilityState={{ checked: appTheme === 'dark' }}
+                      onValueChange={(enabled) => {
+                        setAppTheme(enabled ? 'dark' : 'light');
+                      }}
+                      thumbColor="#FFFFFF"
+                      trackColor={{ false: '#B9C8BC', true: '#286343' }}
+                      value={appTheme === 'dark'}
+                    />
+                  </View>
+                </View>
+
+                <View style={styles.featureCard}>
+                  <Text style={styles.cardTitle}>Language</Text>
+                  <Text style={styles.settingsDescription}>
+                    Choose the language used throughout the app.
+                  </Text>
+                  <View style={styles.settingsOptionRow}>
+                    {[
+                      { value: 'en', label: 'English' },
+                      { value: 'es', label: 'Spanish' },
+                    ].map((option) => (
+                      <Pressable
+                        accessibilityRole="radio"
+                        accessibilityState={{ checked: language === option.value }}
+                        key={option.value}
+                        onPress={() => {
+                          setLanguage(option.value);
+                        }}
+                        style={[
+                          styles.settingsOption,
+                          language === option.value && styles.settingsOptionSelected,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.settingsOptionText,
+                            language === option.value && styles.settingsOptionTextSelected,
+                          ]}
+                        >
+                          {option.label}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                </View>
+                {appSettingsError ? (
+                  <Text accessibilityRole="alert" style={styles.error}>
+                    {appSettingsError}
+                  </Text>
+                ) : null}
               </>
             ) : null}
 
@@ -3139,6 +3607,9 @@ export default function App() {
                   styles.tabText,
                   activePage === page && styles.activeTabText,
                 ]}
+                adjustsFontSizeToFit
+                minimumFontScale={0.75}
+                numberOfLines={1}
               >
                 {page}
               </Text>
@@ -3220,6 +3691,7 @@ export default function App() {
         </SafeAreaView>
       </Modal>
     </SafeAreaView>
+    </AppSettingsContext.Provider>
   );
 }
 
@@ -4240,6 +4712,46 @@ const styles = StyleSheet.create({
     minHeight: 180,
     textAlignVertical: 'top',
   },
+  settingsDescription: {
+    color: '#53665A',
+    fontSize: 14,
+    lineHeight: 20,
+    marginTop: 6,
+  },
+  settingsToggleRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 12,
+  },
+  settingsOptionRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 14,
+  },
+  settingsOption: {
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderColor: '#B9C8BC',
+    borderRadius: 8,
+    borderWidth: 1,
+    flex: 1,
+    justifyContent: 'center',
+    minHeight: 44,
+    paddingHorizontal: 8,
+  },
+  settingsOptionSelected: {
+    backgroundColor: '#E8F1EA',
+    borderColor: '#286343',
+  },
+  settingsOptionText: {
+    color: '#53665A',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  settingsOptionTextSelected: {
+    color: '#183B2A',
+  },
   tabBar: {
     backgroundColor: '#FFFFFF',
     borderTopColor: '#D5DED5',
@@ -4260,7 +4772,7 @@ const styles = StyleSheet.create({
   },
   tabText: {
     color: '#53665A',
-    fontSize: 13,
+    fontSize: 11,
     fontWeight: '600',
   },
   activeTabText: {
