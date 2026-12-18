@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import {
   Camera,
@@ -6,7 +6,6 @@ import {
   Layer,
   Map as MapLibreMap,
   Marker,
-  OfflineManager,
   RasterSource,
 } from '@maplibre/maplibre-react-native';
 import { openDatabaseAsync } from 'expo-sqlite';
@@ -35,9 +34,8 @@ import {
 } from 'react-native';
 import length from '@turf/length';
 import { firebaseAuth } from './firebaseClient';
-import { tccOfflineMapStyle } from './parkMapData';
+import { tccOfflineMapStyle, tccSatelliteTileUrl } from './parkMapData';
 import tccOfflineBasemap from './assets/tcc-offline-basemap.json';
-import { tccSatelliteTileUrl } from './parkMapData';
 
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000';
 const DISPLAY_ADMIN_EMAILS = new Set(
@@ -571,18 +569,6 @@ function TrailMap({
             maxZoom={MAX_TCC_MAP_ZOOM}
             minZoom={MIN_TCC_MAP_ZOOM}
           />
-          <RasterSource
-            id="tcc-satellite"
-            attribution="Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community"
-            tileSize={256}
-            tiles={[tccSatelliteTileUrl]}
-          >
-            <Layer
-              id="tcc-satellite-imagery"
-              type="raster"
-              layout={{ visibility: isSatelliteView ? 'visible' : 'none' }}
-            />
-          </RasterSource>
           <GeoJSONSource
             key="tcc-offline-basemap"
             id="tcc-offline-basemap"
@@ -713,6 +699,20 @@ function TrailMap({
               paint={{ 'line-color': '#8CBCC1', 'line-width': 3 }}
             />
           </GeoJSONSource>
+          <RasterSource
+            key="tcc-satellite"
+            id="tcc-satellite"
+            attribution="Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community"
+            tileSize={256}
+            tiles={[tccSatelliteTileUrl]}
+          >
+            <Layer
+              key="tcc-satellite-imagery"
+              id="tcc-satellite-imagery"
+              type="raster"
+              layout={{ visibility: isSatelliteView ? 'visible' : 'none' }}
+            />
+          </RasterSource>
           <GeoJSONSource key="tcc-park-mask" id="tcc-park-mask" data={TCC_PARK_MASK}>
             <Layer
               key="tcc-park-outside-mask"
@@ -848,7 +848,6 @@ function TrailMap({
           <Text style={styles.offlineMapAttributionText}>
             © OpenStreetMap contributors
           </Text>
-        </View>
         </View>
         <View style={styles.mapZoomControls}>
           <Pressable
@@ -3289,10 +3288,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#DCE8CE',
   },
   mapZoomControls: {
-    bottom: 10,
     gap: 8,
     position: 'absolute',
     right: 10,
+    top: 60,
     zIndex: 2,
   },
   mapZoomButton: {
@@ -3336,7 +3335,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
     textAlign: 'center',
-  }
+  },
   mapBoundaryLegend: {
     backgroundColor: 'rgba(255, 255, 255, 0.94)',
     borderColor: '#D5DED5',
