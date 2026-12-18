@@ -49,6 +49,9 @@ const DISPLAY_ADMIN_EMAILS = new Set(
     .filter(Boolean),
 );
 const TCC_MAP_BOUNDS = [-74.0135, 40.8718, -74.0063, 40.8766];
+const MIN_TCC_MAP_ZOOM = 15.2;
+const MAX_TCC_MAP_ZOOM = 18;
+const INITIAL_TCC_MAP_ZOOM = 16;
 const TCC_MAP_BOUNDARY_RING = [
   [TCC_MAP_BOUNDS[0], TCC_MAP_BOUNDS[1]],
   [TCC_MAP_BOUNDS[0], TCC_MAP_BOUNDS[3]],
@@ -382,12 +385,35 @@ function TrailMap({
 }) {
   const [selectedPlace, setSelectedPlace] = useState(null);
   const [isSatelliteView, setIsSatelliteView] = useState(false);
+  const [mapZoom, setMapZoom] = useState(INITIAL_TCC_MAP_ZOOM);
   const [offlineMapStatus, setOfflineMapStatus] = useState({
     error: '',
     percentage: 0,
     state: 'checking',
   });
+  const cameraRef = useRef(null);
+  const mapZoomRef = useRef(INITIAL_TCC_MAP_ZOOM);
   const offlinePackRef = useRef(null);
+  const handleZoom = (delta) => {
+    const nextZoom = Math.max(
+      MIN_TCC_MAP_ZOOM,
+      Math.min(MAX_TCC_MAP_ZOOM, mapZoomRef.current + delta),
+    );
+    if (nextZoom === mapZoomRef.current) {
+      return;
+    }
+
+    mapZoomRef.current = nextZoom;
+    setMapZoom(nextZoom);
+    cameraRef.current?.zoomTo(nextZoom, { duration: 250 });
+  };
+  const handleRegionDidChange = (event) => {
+    const nextZoom = event?.nativeEvent?.zoom;
+    if (typeof nextZoom === 'number') {
+      mapZoomRef.current = nextZoom;
+      setMapZoom(nextZoom);
+    }
+  };
   const handleOfflineMapProgress = useCallback((_pack, status) => {
     setOfflineMapStatus({
       error: '',
@@ -542,19 +568,21 @@ function TrailMap({
           androidView="texture"
           attribution
           mapStyle={tccHikingMapStyle}
+          onRegionDidChange={handleRegionDidChange}
           onPress={(event) => {
             setSelectedPlace(null);
             onMapPress(event);
           }}
         >
           <Camera
+            ref={cameraRef}
             initialViewState={{
               center: [-74.0099, 40.8742],
-              zoom: 16,
+              zoom: INITIAL_TCC_MAP_ZOOM,
             }}
             maxBounds={TCC_MAP_BOUNDS}
-            maxZoom={18}
-            minZoom={15.2}
+            maxZoom={MAX_TCC_MAP_ZOOM}
+            minZoom={MIN_TCC_MAP_ZOOM}
           />
           <RasterSource
             id="tcc-satellite"
@@ -718,6 +746,32 @@ function TrailMap({
               {offlineMapStatus.error}
             </Text>
           ) : null}
+        </View>
+        <View style={styles.mapZoomControls}>
+          <Pressable
+            accessibilityLabel="Zoom in"
+            accessibilityRole="button"
+            disabled={mapZoom >= MAX_TCC_MAP_ZOOM}
+            onPress={() => handleZoom(1)}
+            style={[
+              styles.mapZoomButton,
+              mapZoom >= MAX_TCC_MAP_ZOOM && styles.mapZoomButtonDisabled,
+            ]}
+          >
+            <Text style={styles.mapZoomButtonText}>+</Text>
+          </Pressable>
+          <Pressable
+            accessibilityLabel="Zoom out"
+            accessibilityRole="button"
+            disabled={mapZoom <= MIN_TCC_MAP_ZOOM}
+            onPress={() => handleZoom(-1)}
+            style={[
+              styles.mapZoomButton,
+              mapZoom <= MIN_TCC_MAP_ZOOM && styles.mapZoomButtonDisabled,
+            ]}
+          >
+            <Text style={styles.mapZoomButtonText}>−</Text>
+          </Pressable>
         </View>
         <View pointerEvents="none" style={styles.mapBoundaryLegend}>
           <Text style={styles.mapLegendTitle}>Teaneck Creek Park</Text>
@@ -3047,6 +3101,38 @@ const styles = StyleSheet.create({
   },
   satelliteMapButtonSelected: {
     backgroundColor: '#DCE8CE',
+  },
+  mapZoomControls: {
+    bottom: 10,
+    gap: 8,
+    position: 'absolute',
+    right: 10,
+    zIndex: 2,
+  },
+  mapZoomButton: {
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderColor: '#D5DED5',
+    borderRadius: 8,
+    borderWidth: 1,
+    elevation: 3,
+    height: 42,
+    justifyContent: 'center',
+    shadowColor: '#183B2A',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.18,
+    shadowRadius: 2,
+    width: 42,
+  },
+  mapZoomButtonDisabled: {
+    opacity: 0.45,
+  },
+  mapZoomButtonText: {
+    color: '#183B2A',
+    fontSize: 26,
+    fontWeight: '600',
+    lineHeight: 30,
+    textAlign: 'center',
   },
   offlineMapButton: {
     alignItems: 'center',
