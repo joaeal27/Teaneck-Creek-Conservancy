@@ -49,6 +49,13 @@ const DISPLAY_ADMIN_EMAILS = new Set(
     .filter(Boolean),
 );
 const TCC_MAP_BOUNDS = [-74.0135, 40.8718, -74.0063, 40.8766];
+const TCC_MAP_BOUNDARY_RING = [
+  [TCC_MAP_BOUNDS[0], TCC_MAP_BOUNDS[1]],
+  [TCC_MAP_BOUNDS[0], TCC_MAP_BOUNDS[3]],
+  [TCC_MAP_BOUNDS[2], TCC_MAP_BOUNDS[3]],
+  [TCC_MAP_BOUNDS[2], TCC_MAP_BOUNDS[1]],
+  [TCC_MAP_BOUNDS[0], TCC_MAP_BOUNDS[1]],
+];
 const TCC_OFFLINE_MAP_PACK = 'tcc-park-map-v1';
 const TCC_PARK_BOUNDARY = {
   type: 'Feature',
@@ -86,7 +93,7 @@ const TCC_PARK_MASK = {
         [-74.04, 40.91],
         [-74.04, 40.84],
       ],
-      TCC_PARK_BOUNDARY.geometry.coordinates[0],
+      TCC_MAP_BOUNDARY_RING,
     ],
   },
 };
@@ -3021,7 +3028,6 @@ const styles = StyleSheet.create({
   },
   mapContainer: {
     borderColor: '#D5DED5',
-    borderRadius: 10,
     borderWidth: 1,
     height: 280,
     overflow: 'hidden',
