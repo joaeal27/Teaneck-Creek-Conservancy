@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import {
   Camera,
@@ -6,6 +6,8 @@ import {
   Layer,
   Map as MapLibreMap,
   Marker,
+  OfflineManager,
+  RasterSource,
 } from '@maplibre/maplibre-react-native';
 import { openDatabaseAsync } from 'expo-sqlite';
 import {
@@ -35,6 +37,7 @@ import length from '@turf/length';
 import { firebaseAuth } from './firebaseClient';
 import { tccOfflineMapStyle } from './parkMapData';
 import tccOfflineBasemap from './assets/tcc-offline-basemap.json';
+import { tccSatelliteTileUrl } from './parkMapData';
 
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000';
 const DISPLAY_ADMIN_EMAILS = new Set(
@@ -47,6 +50,13 @@ const TCC_MAP_BOUNDS = [-74.0135, 40.8718, -74.0063, 40.8766];
 const MIN_TCC_MAP_ZOOM = 15.2;
 const MAX_TCC_MAP_ZOOM = 18;
 const INITIAL_TCC_MAP_ZOOM = 16;
+const TCC_MAP_BOUNDARY_RING = [
+  [TCC_MAP_BOUNDS[0], TCC_MAP_BOUNDS[1]],
+  [TCC_MAP_BOUNDS[0], TCC_MAP_BOUNDS[3]],
+  [TCC_MAP_BOUNDS[2], TCC_MAP_BOUNDS[3]],
+  [TCC_MAP_BOUNDS[2], TCC_MAP_BOUNDS[1]],
+  [TCC_MAP_BOUNDS[0], TCC_MAP_BOUNDS[1]],
+];
 const TCC_PARK_BOUNDARY = {
   type: 'Feature',
   properties: { name: 'Approximate Teaneck Creek Park boundary' },
@@ -83,7 +93,7 @@ const TCC_PARK_MASK = {
         [-74.04, 40.91],
         [-74.04, 40.84],
       ],
-      TCC_PARK_BOUNDARY.geometry.coordinates[0],
+      TCC_MAP_BOUNDARY_RING,
     ],
   },
 };
@@ -452,6 +462,7 @@ function TrailMap({
   const [selectedPlace, setSelectedPlace] = useState(null);
   const [pinDateFilter, setPinDateFilter] = useState('all');
   const [pinImageFilter, setPinImageFilter] = useState('all');
+  const [isSatelliteView, setIsSatelliteView] = useState(false);
   const [mapZoom, setMapZoom] = useState(INITIAL_TCC_MAP_ZOOM);
   const cameraRef = useRef(null);
   const mapZoomRef = useRef(INITIAL_TCC_MAP_ZOOM);
@@ -560,6 +571,18 @@ function TrailMap({
             maxZoom={MAX_TCC_MAP_ZOOM}
             minZoom={MIN_TCC_MAP_ZOOM}
           />
+          <RasterSource
+            id="tcc-satellite"
+            attribution="Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community"
+            tileSize={256}
+            tiles={[tccSatelliteTileUrl]}
+          >
+            <Layer
+              id="tcc-satellite-imagery"
+              type="raster"
+              layout={{ visibility: isSatelliteView ? 'visible' : 'none' }}
+            />
+          </RasterSource>
           <GeoJSONSource
             key="tcc-offline-basemap"
             id="tcc-offline-basemap"
@@ -803,10 +826,29 @@ function TrailMap({
             </Marker>
           ) : null}
         </MapLibreMap>
+        <View style={styles.satelliteMapControl}>
+          <Pressable
+            accessibilityLabel={
+              isSatelliteView ? 'Show the regular hiking map' : 'Show satellite imagery'
+            }
+            accessibilityRole="button"
+            accessibilityState={{ selected: isSatelliteView }}
+            onPress={() => setIsSatelliteView((isSelected) => !isSelected)}
+            style={[
+              styles.offlineMapButton,
+              isSatelliteView && styles.satelliteMapButtonSelected,
+            ]}
+          >
+            <Text style={styles.offlineMapButtonText}>
+              {isSatelliteView ? 'Satellite view · On' : 'Satellite view · Off'}
+            </Text>
+          </Pressable>
+        </View>
         <View pointerEvents="none" style={styles.offlineMapAttribution}>
           <Text style={styles.offlineMapAttributionText}>
             © OpenStreetMap contributors
           </Text>
+        </View>
         </View>
         <View style={styles.mapZoomControls}>
           <Pressable
@@ -3219,7 +3261,6 @@ const styles = StyleSheet.create({
   },
   mapContainer: {
     borderColor: '#D5DED5',
-    borderRadius: 10,
     borderWidth: 1,
     height: 280,
     overflow: 'hidden',
@@ -3238,11 +3279,20 @@ const styles = StyleSheet.create({
     color: '#53665A',
     fontSize: 9,
   },
-  mapZoomControls: {
-    gap: 8,
+  satelliteMapControl: {
     position: 'absolute',
     right: 10,
     top: 10,
+    width: 150,
+  },
+  satelliteMapButtonSelected: {
+    backgroundColor: '#DCE8CE',
+  },
+  mapZoomControls: {
+    bottom: 10,
+    gap: 8,
+    position: 'absolute',
+    right: 10,
     zIndex: 2,
   },
   mapZoomButton: {
@@ -3270,6 +3320,23 @@ const styles = StyleSheet.create({
     lineHeight: 30,
     textAlign: 'center',
   },
+  offlineMapButton: {
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.96)',
+    borderColor: '#286343',
+    borderRadius: 8,
+    borderWidth: 1,
+    justifyContent: 'center',
+    minHeight: 40,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+  },
+  offlineMapButtonText: {
+    color: '#183B2A',
+    fontSize: 11,
+    fontWeight: '700',
+    textAlign: 'center',
+  }
   mapBoundaryLegend: {
     backgroundColor: 'rgba(255, 255, 255, 0.94)',
     borderColor: '#D5DED5',
