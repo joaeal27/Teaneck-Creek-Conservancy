@@ -407,8 +407,60 @@ function TrailMap({
     setMapZoom(nextZoom);
     cameraRef.current?.zoomTo(nextZoom, { duration: 250 });
   };
+  const handleMapBoundaryChange = (event) => {
+    const region = event?.nativeEvent;
+    const visibleBounds = region?.bounds;
+    const center = region?.center;
+    if (
+      !Array.isArray(visibleBounds) ||
+      visibleBounds.length !== 4 ||
+      !visibleBounds.every((coordinate) => Number.isFinite(coordinate)) ||
+      !Array.isArray(center) ||
+      center.length !== 2 ||
+      !center.every((coordinate) => Number.isFinite(coordinate)) ||
+      typeof region.zoom !== 'number'
+    ) {
+      return;
+    }
+
+    const [west, south, east, north] = visibleBounds;
+    const [minLongitude, minLatitude, maxLongitude, maxLatitude] = TCC_MAP_BOUNDS;
+    const zoomFactor = Math.max(
+      1,
+      (east - west) / (maxLongitude - minLongitude),
+      (north - south) / (maxLatitude - minLatitude),
+    );
+    const halfLongitudeSpan = (east - west) / (2 * zoomFactor);
+    const halfLatitudeSpan = (north - south) / (2 * zoomFactor);
+    const correctedCenter = [
+      Math.max(
+        minLongitude + halfLongitudeSpan,
+        Math.min(maxLongitude - halfLongitudeSpan, center[0]),
+      ),
+      Math.max(
+        minLatitude + halfLatitudeSpan,
+        Math.min(maxLatitude - halfLatitudeSpan, center[1]),
+      ),
+    ];
+    const isOutsideBounds =
+      west < minLongitude - 1e-6 ||
+      south < minLatitude - 1e-6 ||
+      east > maxLongitude + 1e-6 ||
+      north > maxLatitude + 1e-6;
+
+    if (isOutsideBounds) {
+      cameraRef.current?.jumpTo({
+        bearing: 0,
+        center: correctedCenter,
+        pitch: 0,
+        zoom: region.zoom + Math.log2(zoomFactor),
+      });
+    }
+  };
   const handleRegionDidChange = (event) => {
-    const nextZoom = event?.nativeEvent?.zoom;
+    handleMapBoundaryChange(event);
+    const region = event?.nativeEvent;
+    const nextZoom = region?.zoom;
     if (typeof nextZoom === 'number') {
       mapZoomRef.current = nextZoom;
       setMapZoom(nextZoom);
@@ -568,6 +620,7 @@ function TrailMap({
           androidView="texture"
           attribution
           mapStyle={tccHikingMapStyle}
+          onRegionIsChanging={handleMapBoundaryChange}
           onRegionDidChange={handleRegionDidChange}
           onPress={(event) => {
             setSelectedPlace(null);
@@ -650,6 +703,7 @@ function TrailMap({
           ))}
           {TCC_PARK_PLACES.map((place) => (
             <Marker
+              anchor="bottom"
               key={place.id}
               id={`tcc-place-${place.id}`}
               lngLat={place.coordinates}
@@ -667,7 +721,10 @@ function TrailMap({
                 }}
                 style={styles.tccPlaceMarker}
               >
-                <Text style={styles.tccPlaceIcon}>{place.icon}</Text>
+                <View style={styles.tccPlaceTail} />
+                <View style={styles.tccPlaceHead}>
+                  <Text style={styles.tccPlaceIcon}>{place.icon}</Text>
+                </View>
               </Pressable>
             </Marker>
           ))}
@@ -675,6 +732,7 @@ function TrailMap({
             .filter((pin) => isWithinTccPark(pin.longitude, pin.latitude))
             .map((pin) => (
               <Marker
+                anchor="bottom"
                 key={pin.id}
                 id={`pin-${pin.id}`}
                 lngLat={[pin.longitude, pin.latitude]}
@@ -686,17 +744,24 @@ function TrailMap({
                   onPress={() => onPinPress(pin)}
                   style={styles.mapPinMarker}
                 >
-                  <View style={styles.mapPinInner} />
+                  <View style={styles.mapPinTail} />
+                  <View style={styles.mapPinHead}>
+                    <View style={styles.mapPinInner} />
+                  </View>
                 </Pressable>
               </Marker>
             ))}
           {draftCoordinate ? (
             <Marker
+              anchor="bottom"
               id="draft-pin"
               lngLat={draftCoordinate}
             >
-              <View style={[styles.mapPinMarker, styles.draftMapPinMarker]}>
-                <View style={styles.mapPinInner} />
+              <View style={styles.mapPinMarker}>
+                <View style={[styles.mapPinTail, styles.draftMapPinTail]} />
+                <View style={[styles.mapPinHead, styles.draftMapPinHead]}>
+                  <View style={styles.mapPinInner} />
+                </View>
               </View>
             </Marker>
           ) : null}
@@ -3218,37 +3283,77 @@ const styles = StyleSheet.create({
   },
   mapPinMarker: {
     alignItems: 'center',
+    height: 34,
+    position: 'relative',
+    width: 30,
+  },
+  mapPinHead: {
+    alignItems: 'center',
     backgroundColor: '#286343',
     borderColor: '#FFFFFF',
-    borderRadius: 14,
+    borderRadius: 15,
     borderWidth: 3,
-    height: 28,
+    elevation: 3,
+    height: 30,
     justifyContent: 'center',
     shadowColor: '#183B2A',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 3,
-    width: 28,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.2,
+    shadowRadius: 2,
+    width: 30,
+    zIndex: 1,
+  },
+  mapPinTail: {
+    borderLeftColor: 'transparent',
+    borderLeftWidth: 7,
+    borderRightColor: 'transparent',
+    borderRightWidth: 7,
+    borderTopColor: '#286343',
+    borderTopWidth: 12,
+    position: 'absolute',
+    top: 22,
+  },
+  draftMapPinHead: {
+    backgroundColor: '#D97706',
+  },
+  draftMapPinTail: {
+    borderTopColor: '#D97706',
   },
   tccPlaceMarker: {
     alignItems: 'center',
+    height: 40,
+    position: 'relative',
+    width: 36,
+  },
+  tccPlaceHead: {
+    alignItems: 'center',
     backgroundColor: '#FFFFFF',
-    borderRadius: 18,
+    borderColor: '#286343',
+    borderRadius: 17,
     borderWidth: 2,
-    height: 36,
+    elevation: 3,
+    height: 34,
     justifyContent: 'center',
     shadowColor: '#183B2A',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 3,
-    width: 36,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.2,
+    shadowRadius: 2,
+    width: 34,
+    zIndex: 1,
+  },
+  tccPlaceTail: {
+    borderLeftColor: 'transparent',
+    borderLeftWidth: 8,
+    borderRightColor: 'transparent',
+    borderRightWidth: 8,
+    borderTopColor: '#286343',
+    borderTopWidth: 14,
+    position: 'absolute',
+    top: 26,
   },
   tccPlaceIcon: {
     fontSize: 17,
     lineHeight: 21,
-  },
-  draftMapPinMarker: {
-    backgroundColor: '#D97706',
   },
   mapPinInner: {
     backgroundColor: '#FFFFFF',
