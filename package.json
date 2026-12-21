@@ -26,5 +26,9 @@
         "@react-native-firebase/auth"
       ]
     }
+  },
+  "devDependencies": {
+    "@react-native-community/cli": "^21.1.2",
+    "@react-native-community/cli-platform-ios": "^21.1.2"
   }
 }
