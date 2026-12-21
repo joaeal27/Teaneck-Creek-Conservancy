@@ -39,7 +39,10 @@ import length from '@turf/length';
 import { firebaseAuth } from './firebaseClient';
 import { tccOfflineMapStyle, tccSatelliteTileUrl } from './parkMapData';
 import tccOfflineBasemap from './assets/tcc-offline-basemap.json';
-import { translateAppText } from './appLocalization';
+import {
+  APP_SUPPORTED_LANGUAGES,
+  translateAppText,
+} from './appLocalization';
 
 const AppSettingsContext = createContext({ darkMode: false, language: 'en' });
 const APP_SETTINGS_STORAGE_KEY = '@tcc/app-settings';
@@ -1246,7 +1249,13 @@ function TrailMap({
             <Text style={styles.mapZoomButtonText}>−</Text>
           </Pressable>
         </View>
-        <View pointerEvents="none" style={styles.mapBoundaryLegend}>
+        <View
+          pointerEvents="none"
+          style={[
+            styles.mapBoundaryLegend,
+            darkMode && styles.mapBoundaryLegendDark,
+          ]}
+        >
           <Text style={styles.mapLegendTitle}>Teaneck Creek Park</Text>
           <View style={styles.mapLegendRow}>
             <View style={styles.parkBoundarySwatch} />
@@ -2205,7 +2214,7 @@ export default function App() {
         if (parsedSettings.theme === 'light' || parsedSettings.theme === 'dark') {
           setAppTheme(parsedSettings.theme);
         }
-        if (parsedSettings.language === 'en' || parsedSettings.language === 'es') {
+        if (APP_SUPPORTED_LANGUAGES.includes(parsedSettings.language)) {
           setLanguage(parsedSettings.language);
         }
       } catch (error) {
@@ -3243,6 +3252,8 @@ export default function App() {
                     {[
                       { value: 'en', label: 'English' },
                       { value: 'es', label: 'Spanish' },
+                      { value: 'zh', label: '中文' },
+                      { value: 'ko', label: '한국어' },
                     ].map((option) => (
                       <Pressable
                         accessibilityRole="radio"
@@ -3884,6 +3895,10 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     position: 'absolute',
     top: 10,
+  },
+  mapBoundaryLegendDark: {
+    backgroundColor: '#1A281F',
+    borderColor: '#394A3F',
   },
   mapLegendTitle: {
     color: '#183B2A',

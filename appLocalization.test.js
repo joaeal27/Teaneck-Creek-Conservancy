@@ -14,7 +14,7 @@ new Function('module', 'exports', code)(
   localizationModule,
   localizationModule.exports,
 );
-const { translateAppText } = localizationModule.exports;
+const { APP_SUPPORTED_LANGUAGES, translateAppText } = localizationModule.exports;
 
 test('English is the unchanged default locale', () => {
   assert.equal(translateAppText('Settings'), 'Settings');
@@ -50,4 +50,28 @@ test('Spanish translates confirmation prompts without changing user content', ()
     translateAppText('My custom trail name', 'es'),
     'My custom trail name',
   );
+});
+
+test('Chinese and Korean are supported and translate the settings interface', () => {
+  assert.deepEqual(APP_SUPPORTED_LANGUAGES, ['en', 'es', 'zh', 'ko']);
+  assert.equal(translateAppText('Language', 'zh'), '语言');
+  assert.equal(translateAppText('Dark mode', 'ko'), '다크 모드');
+  assert.equal(translateAppText('Settings', 'zh'), '设置');
+  assert.equal(translateAppText('Settings', 'ko'), '설정');
+});
+
+test('Chinese and Korean translate dynamic map text and preserve unknown text', () => {
+  assert.equal(
+    translateAppText('Showing 2 of 5 pins', 'zh'),
+    '正在显示 2/5 个标记',
+  );
+  assert.equal(
+    translateAppText('Showing 2 of 5 pins', 'ko'),
+    '5개 중 2개 표시',
+  );
+  assert.equal(
+    translateAppText('Location selected (40.87, -74.01).', 'ko'),
+    '위치를 선택했습니다(40.87, -74.01).',
+  );
+  assert.equal(translateAppText('My custom trail name', 'zh'), 'My custom trail name');
 });
