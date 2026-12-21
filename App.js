@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
+import * as Location from 'expo-location';
 import {
   Camera,
   GeoJSONSource,
@@ -760,6 +761,11 @@ function TrailMap({
   const [pinImageFilter, setPinImageFilter] = useState('all');
   const [isSatelliteView, setIsSatelliteView] = useState(false);
   const [mapZoom, setMapZoom] = useState(INITIAL_TCC_MAP_ZOOM);
+  const [userLocation, setUserLocation] = useState(null);
+  const [isTrackingUserLocation, setIsTrackingUserLocation] = useState(false);
+  const [isRequestingLocationPermission, setIsRequestingLocationPermission] =
+    useState(false);
+  const [locationError, setLocationError] = useState('');
   const cameraRef = useRef(null);
   const mapZoomRef = useRef(INITIAL_TCC_MAP_ZOOM);
   const pinsWithinPark = pins.filter((pin) =>
@@ -779,6 +785,89 @@ function TrailMap({
   const popupPhotoMime = isEditingSelectedPin
     ? editPinPhoto?.mimeType
     : selectedPin?.photoMime;
+
+  useEffect(() => {
+    if (!isTrackingUserLocation) return undefined;
+
+    let isCurrent = true;
+    let locationSubscription;
+
+    async function startLocationUpdates() {
+      try {
+        const currentPosition = await Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.Balanced,
+        });
+        if (!isCurrent) return;
+
+        const coordinates = [
+          currentPosition.coords.longitude,
+          currentPosition.coords.latitude,
+        ];
+        setUserLocation(coordinates);
+        cameraRef.current?.easeTo({ center: coordinates, duration: 500 });
+        locationSubscription = await Location.watchPositionAsync(
+          {
+            accuracy: Location.Accuracy.Balanced,
+            distanceInterval: 5,
+            timeInterval: 2000,
+          },
+          (position) => {
+            if (isCurrent) {
+              setUserLocation([
+                position.coords.longitude,
+                position.coords.latitude,
+              ]);
+            }
+          },
+          (error) => {
+            if (!isCurrent) return;
+            setLocationError(`Unable to get your location: ${error.message}`);
+            setUserLocation(null);
+            setIsTrackingUserLocation(false);
+          },
+        );
+        if (!isCurrent) locationSubscription.remove();
+      } catch (error) {
+        if (!isCurrent) return;
+        setLocationError(`Unable to get your location: ${error.message}`);
+        setUserLocation(null);
+        setIsTrackingUserLocation(false);
+      }
+    }
+
+    startLocationUpdates();
+    return () => {
+      isCurrent = false;
+      locationSubscription?.remove();
+    };
+  }, [isTrackingUserLocation]);
+
+  async function handleToggleUserLocation() {
+    if (isTrackingUserLocation) {
+      setIsTrackingUserLocation(false);
+      setUserLocation(null);
+      setLocationError('');
+      return;
+    }
+    if (isRequestingLocationPermission) return;
+
+    setLocationError('');
+    setIsRequestingLocationPermission(true);
+    try {
+      const permission = await Location.requestForegroundPermissionsAsync();
+      if (!permission.granted) {
+        setLocationError('Location permission is needed to show your position.');
+        return;
+      }
+      setIsTrackingUserLocation(true);
+    } catch (error) {
+      setLocationError(
+        `Unable to request location permission: ${error.message}`,
+      );
+    } finally {
+      setIsRequestingLocationPermission(false);
+    }
+  }
 
   function handleMapTap(event) {
     const coordinate = event?.nativeEvent?.lngLat ?? event?.lngLat;
@@ -1199,6 +1288,18 @@ function TrailMap({
               </View>
             </Marker>
           ) : null}
+          {userLocation ? (
+            <Marker
+              key="user-location"
+              anchor="center"
+              id="user-location"
+              lngLat={userLocation}
+            >
+              <View pointerEvents="none" style={styles.userLocationHalo}>
+                <View style={styles.userLocationDot} />
+              </View>
+            </Marker>
+          ) : null}
         </MapLibreMap>
         <View style={styles.satelliteMapControl}>
           <Pressable
@@ -1217,6 +1318,43 @@ function TrailMap({
               {isSatelliteView ? 'Satellite view · On' : 'Satellite view · Off'}
             </Text>
           </Pressable>
+          <Pressable
+            accessibilityLabel={
+              isRequestingLocationPermission
+                ? 'Requesting location permission…'
+                : isTrackingUserLocation
+                  ? userLocation
+                    ? 'Stop sharing location'
+                    : 'Getting location…'
+                  : 'Show my location'
+            }
+            accessibilityRole="button"
+            accessibilityState={{
+              busy: isRequestingLocationPermission,
+              selected: isTrackingUserLocation,
+            }}
+            disabled={isRequestingLocationPermission}
+            onPress={handleToggleUserLocation}
+            style={[
+              styles.offlineMapButton,
+              isTrackingUserLocation && styles.satelliteMapButtonSelected,
+            ]}
+          >
+            <Text style={styles.offlineMapButtonText}>
+              {isRequestingLocationPermission
+                ? 'Requesting location permission…'
+                : isTrackingUserLocation
+                  ? userLocation
+                    ? 'Stop sharing location'
+                    : 'Getting location…'
+                  : 'Show my location'}
+            </Text>
+          </Pressable>
+          {locationError ? (
+            <Text accessibilityRole="alert" style={styles.locationError}>
+              {locationError}
+            </Text>
+          ) : null}
         </View>
         <View pointerEvents="none" style={styles.offlineMapAttribution}>
           <Text style={styles.offlineMapAttributionText}>
@@ -3828,10 +3966,34 @@ const styles = StyleSheet.create({
     fontSize: 9,
   },
   satelliteMapControl: {
+    gap: 6,
     position: 'absolute',
     right: 10,
     top: 10,
     width: 150,
+  },
+  locationError: {
+    backgroundColor: '#FFFFFF',
+    borderColor: '#D5DED5',
+    borderRadius: 6,
+    borderWidth: 1,
+    color: '#A52828',
+    fontSize: 11,
+    padding: 6,
+  },
+  userLocationHalo: {
+    alignItems: 'center',
+    backgroundColor: 'rgba(24, 119, 242, 0.22)',
+    borderRadius: 14,
+    height: 28,
+    justifyContent: 'center',
+    width: 28,
+  },
+  userLocationDot: {
+    backgroundColor: '#1877F2',
+    borderRadius: 7,
+    height: 14,
+    width: 14,
   },
   satelliteMapButtonSelected: {
     backgroundColor: '#DCE8CE',
@@ -3840,7 +4002,7 @@ const styles = StyleSheet.create({
     gap: 8,
     position: 'absolute',
     right: 10,
-    top: 60,
+    top: 108,
     zIndex: 2,
   },
   mapZoomButton: {

@@ -9,6 +9,12 @@
   "plugins": [
     "expo-sqlite",
     "expo-image-picker",
+    [
+      "expo-location",
+      {
+        "locationWhenInUsePermission": "Allow Teaneck Creek Conservancy to access your location while you use the app to show your position on the park map."
+      }
+    ],
     "@maplibre/maplibre-react-native",
     [
       "expo-build-properties",

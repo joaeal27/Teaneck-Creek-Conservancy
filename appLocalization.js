@@ -246,6 +246,12 @@ const spanishTranslations = {
   'Satellite view · On': 'Vista satelital · Activada',
   'Show satellite imagery': 'Mostrar imágenes satelitales',
   'Show the regular hiking map': 'Mostrar el mapa de senderos habitual',
+  'Show my location': 'Mostrar mi ubicación',
+  'Stop sharing location': 'Dejar de compartir ubicación',
+  'Requesting location permission…': 'Solicitando permiso de ubicación…',
+  'Getting location…': 'Obteniendo ubicación…',
+  'Location permission is needed to show your position.':
+    'Se necesita permiso de ubicación para mostrar tu posición.',
   'Saved to the on-device SQLite database.': 'Guardado en la base de datos SQLite del dispositivo.',
   'Removed from the on-device SQLite database.':
     'Eliminado de la base de datos SQLite del dispositivo.',
@@ -442,6 +448,12 @@ const chineseTranslations = {
   'Satellite view · On': '卫星视图 · 开启',
   'Show satellite imagery': '显示卫星图像',
   'Show the regular hiking map': '显示普通步道地图',
+  'Show my location': '显示我的位置',
+  'Stop sharing location': '停止共享位置',
+  'Requesting location permission…': '正在请求位置权限…',
+  'Getting location…': '正在获取位置…',
+  'Location permission is needed to show your position.':
+    '需要位置权限才能显示你的位置。',
   'Saved to the on-device SQLite database.': '已保存到设备上的 SQLite 数据库。',
   'Removed from the on-device SQLite database.': '已从设备上的 SQLite 数据库中删除。',
   'Thank you. Your feedback has been recorded.': '谢谢，您的反馈已记录。',
@@ -695,6 +707,12 @@ const koreanTranslations = {
   'Satellite view · On': '위성 보기 · 켜짐',
   'Show satellite imagery': '위성 이미지 표시',
   'Show the regular hiking map': '일반 산책로 지도 표시',
+  'Show my location': '내 위치 표시',
+  'Stop sharing location': '위치 공유 중지',
+  'Requesting location permission…': '위치 권한 요청 중…',
+  'Getting location…': '위치를 가져오는 중…',
+  'Location permission is needed to show your position.':
+    '위치를 표시하려면 위치 권한이 필요합니다.',
   'Saved to the on-device SQLite database.': '기기의 SQLite 데이터베이스에 저장했습니다.',
   'Removed from the on-device SQLite database.': '기기의 SQLite 데이터베이스에서 삭제했습니다.',
   'Thank you. Your feedback has been recorded.': '감사합니다. 피드백이 기록되었습니다.',
@@ -780,6 +798,8 @@ const koreanTranslations = {
 };
 
 const dynamicSpanishTranslations = [
+  [/^Unable to request location permission: (.+)$/, (_, error) => `No se pudo solicitar el permiso de ubicación: ${error}`],
+  [/^Unable to get your location: (.+)$/, (_, error) => `No se pudo obtener tu ubicación: ${error}`],
   [
     /^Showing (\d+) of (\d+) pins?$/,
     (_, visible, total) => `Mostrando ${visible} de ${total} marcadores`,
@@ -839,6 +859,8 @@ const dynamicSpanishTranslations = [
 ];
 
 const dynamicChineseTranslations = [
+  [/^Unable to request location permission: (.+)$/, (_, error) => `无法请求位置权限：${error}`],
+  [/^Unable to get your location: (.+)$/, (_, error) => `无法获取你的位置：${error}`],
   [/^Showing (\d+) of (\d+) pins?$/, (_, visible, total) => `正在显示 ${visible}/${total} 个标记`],
   [
     /^Approx\. Red Trail trace: (.+) km\. Trail paths, boundary, and site markers are approximate traces from published maps\.$/,
@@ -867,6 +889,8 @@ const dynamicChineseTranslations = [
 ];
 
 const dynamicKoreanTranslations = [
+  [/^Unable to request location permission: (.+)$/, (_, error) => `위치 권한을 요청할 수 없습니다: ${error}`],
+  [/^Unable to get your location: (.+)$/, (_, error) => `현재 위치를 가져올 수 없습니다: ${error}`],
   [/^Showing (\d+) of (\d+) pins?$/, (_, visible, total) => `${total}개 중 ${visible}개 표시`],
   [
     /^Approx\. Red Trail trace: (.+) km\. Trail paths, boundary, and site markers are approximate traces from published maps\.$/,

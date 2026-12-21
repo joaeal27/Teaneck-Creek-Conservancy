@@ -75,3 +75,13 @@ test('Chinese and Korean translate dynamic map text and preserve unknown text', 
   );
   assert.equal(translateAppText('My custom trail name', 'zh'), 'My custom trail name');
 });
+
+test('location controls and permission errors are localized', () => {
+  assert.equal(translateAppText('Show my location', 'es'), 'Mostrar mi ubicación');
+  assert.equal(translateAppText('Show my location', 'zh'), '显示我的位置');
+  assert.equal(translateAppText('Show my location', 'ko'), '내 위치 표시');
+  assert.equal(
+    translateAppText('Unable to get your location: timeout', 'ko'),
+    '현재 위치를 가져올 수 없습니다: timeout',
+  );
+});
